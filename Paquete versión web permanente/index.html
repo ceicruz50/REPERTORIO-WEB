@@ -1212,6 +1212,8 @@ function renderLetterChips(){
 function renderIndex(){
   var q = searchInput.value;
   btnClear.classList.toggle("hidden", !q);
+  /* Con texto de búsqueda, la letra no filtra: buscar en «Todos» busca en todos. */
+  if (q && activeLetter){ activeLetter = ""; renderLetterChips(); }
   var results = searchSongs(q, activeLetter, activeBook);
   if (favOnly) results = results.filter(function(s){ return isFavSong(s); });
   listEl.innerHTML = "";
@@ -1308,6 +1310,7 @@ if (indexActionsEl) indexActionsEl.addEventListener("click", function(e){ if (e.
 function selectBook(code){
   activeBook = code;
   if (code !== "MISA_V" && code !== "MISA_T") activeMisaPart = "";
+  activeLetter = "";
   document.querySelectorAll("#book-chips .chip").forEach(function(c){ c.setAttribute("aria-pressed", (c.getAttribute("data-book") || "") === code ? "true" : "false"); });
   renderMisaChips();
   renderLetterChips();
@@ -2761,8 +2764,8 @@ function ldbDeleteBook(code){
 }
 function detectBookCode(fileName){
   var r = (fileName || "").toLowerCase();
-  if (/trompeta/.test(r)) return "MISA_T";
-  if (/violin/.test(r)) return "MISA_V";
+  if (/misa/.test(r) && /trompeta/.test(r)) return "MISA_T";
+  if (/misa/.test(r) && /violin/.test(r)) return "MISA_V";
   if (/misa/.test(r)) return null; /* «misa» a secas: lo decide el número de páginas (152 = Violines, 132 = Trompetas) */
   if (/p\s*[-–—_]\s*z/.test(r) || /libro\s*pz/.test(r) || /\bpz\b/.test(r)) return "PZ";
   if (/a\s*[-–—_]\s*d/.test(r) || /libro\s*ad/.test(r) || /libro\s*version/.test(r) || /version\s*1/.test(r)) return "AD";
@@ -2848,9 +2851,17 @@ function saveLocalPdf(file, forcedCode){
   var code = forcedCode || detectBookCode(file.name);
   return countPdfPages(file).then(function(pages){
     if (pages === 257) return { ok: false, combined: true, name: file.name };
+    /* «Elegir PDF» de un libro concreto: el archivo debe tener las páginas
+       exactas de ese libro; si no, es el archivo equivocado (p. ej. M-Q
+       TROMPETA, 126 págs., guardado como Misa Trompetas, 132 págs.). */
+    if (forcedCode && pages && BOOK_PAGES[forcedCode] && pages !== BOOK_PAGES[forcedCode]) return { ok: false, wrongPages: true, name: file.name, expected: BOOK_PAGES[forcedCode], got: pages, code: forcedCode };
     if (!code && pages){
+      /* Nunca adivinar la Misa por páginas: MISA_V/MISA_T solo si el
+         nombre trae «misa»; un PDF cualquiera de 132 págs. no es Misa. */
+      var hasMisa = /misa/i.test(file.name);
       for (var i = 0; i < LOCAL_BOOK_ORDER.length; i++){
         var c = LOCAL_BOOK_ORDER[i];
+        if ((c === "MISA_V" || c === "MISA_T") && !hasMisa) continue;
         if (BOOK_PAGES[c] === pages && !LOCAL_BOOKS[c]){ code = c; break; }
       }
     }
@@ -2858,6 +2869,9 @@ function saveLocalPdf(file, forcedCode){
     return ldbPutBook(code, file, { name: file.name, size: file.size, pages: pages }).then(function(){
       LOCAL_BOOKS[code] = { name: file.name, size: file.size, pages: pages, savedAt: Date.now() };
       delete LOCAL_PDF_DOCS[code];
+      /* «Reemplazar»: purgar también las hojas ya renderizadas de este libro,
+         para que el visor no siga mostrando la imagen vieja. */
+      Object.keys(LOCAL_PAGE_CACHE).forEach(function(k){ if (k.indexOf(code + ":") === 0){ URL.revokeObjectURL(LOCAL_PAGE_CACHE[k]); delete LOCAL_PAGE_CACHE[k]; } });
       delete ldbPrompted[code];
       return { ok: true, code: code, name: file.name };
     });
@@ -2878,13 +2892,14 @@ function importLocalFiles(list, forcedCode){
     navigator.storage.persist().catch(function(){});
     if (navigator.storage.persisted) navigator.storage.persisted().catch(function(){});
   }
-  var saved = [], unknown = [], combined = [], loose = [];
+  var saved = [], unknown = [], combined = [], loose = [], wrongPages = [];
   var chain = Promise.resolve();
   pdfs.forEach(function(f){
     chain = chain.then(function(){
       return saveLocalPdf(f, forcedCode).then(function(res){
         if (res.ok) saved.push(BOOK_LABELS[res.code]);
         else if (res.combined) combined.push(res.name);
+        else if (res.wrongPages) wrongPages.push(res);
         else if (!forcedCode && window.pdfjsLib){ window.pdfjsLib.GlobalWorkerOptions.workerSrc = "assets/pdf.worker.min.js"; return importPdfFile(f, "libro", "", "").then(function(){ loose.push(res.name); }).catch(function(){ unknown.push(res.name); }); }
         else unknown.push(res.name);
       }).catch(function(){ unknown.push(f.name); });
@@ -2899,6 +2914,7 @@ function importLocalFiles(list, forcedCode){
     var msg = "";
     if (saved.length) msg += "Guardado: " + saved.join(", ") + ". ";
     if (combined.length) msg += "«" + combined.join("», «") + "» es el PDF anterior de la Misa completa (257 páginas): ahora la Misa está partida en dos libros, Misa Violines (152 páginas) y Misa Trompetas (132 páginas). Elige uno de esos dos PDF nuevos. ";
+    if (wrongPages.length) msg += wrongPages.map(function(w){ return "«" + w.name + "» tiene " + w.got + " páginas, pero " + BOOK_LABELS[w.code] + " tiene " + w.expected + ": elegiste el archivo equivocado."; }).join(" ") + " ";
     if (loose.length) msg += "Partituras sueltas agregadas al índice: " + loose.join(", ") + ". ";
     if (imgs.length) msg += imgs.length + (imgs.length === 1 ? " partitura en imagen agregada al índice. " : " partituras en imagen agregadas al índice. ");
     if (unknown.length) msg += "No reconocí a qué libro pertenece: " + unknown.join(", ") + ". Guárdalo con el botón «Elegir» de su libro en la lista. ";
