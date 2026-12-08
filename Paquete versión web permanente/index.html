@@ -1152,7 +1152,6 @@ var listEl = document.getElementById("song-list");
 var countEl = document.getElementById("countline");
 var activeLetter = "";
 var activeBook = "";
-var recents = [];
 
 function songRow(s, q, showLetter){
   var row = document.createElement("div");
@@ -1236,12 +1235,6 @@ function renderIndex(){
       jump.addEventListener("click", function(){ openPage(jumpBook, pg); });
       listEl.appendChild(jump);
     }
-  }
-  if (!q && !activeLetter && !favOnly && recents.length){
-    var rt = document.createElement("div");
-    rt.className = "recent-title"; rt.textContent = "Abiertas hace un momento";
-    listEl.appendChild(rt);
-    recents.forEach(function(s){ if (activeSongs().indexOf(s) === -1) return; listEl.appendChild(songRow(s, "")); });
   }
   var addedMatches = (typeof ADDED_ENTRIES !== "undefined") ? addedSearch(q, activeLetter) : [];
   if (favOnly) addedMatches = addedMatches.filter(function(e){ return isFavAdded(e); });
@@ -1516,10 +1509,6 @@ function preloadNeighbors(){
 function openSong(s, idx){
   if (!keepSetlistOnce){ clearActiveSetlist(); }
   keepSetlistOnce = false;
-  var pos = recents.indexOf(s);
-  if (pos !== -1) recents.splice(pos, 1);
-  recents.unshift(s);
-  if (recents.length > 5) recents.length = 5;
   show("viewer");
   requestWake();
   setSongPage(s, idx || 0);
@@ -2621,7 +2610,6 @@ document.getElementById("btn-cd-delete").addEventListener("click", function(){
   delete FAVORITES[favKeySong(s)];
   delete REPLACEMENTS[s.idx];
   var si = SONGS.indexOf(s); if (si !== -1) SONGS.splice(si, 1);
-  var ri = recents.indexOf(s); if (ri !== -1) recents.splice(ri, 1);
   cur.song = null;
   document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
   renderLetterChips();
