@@ -4,7 +4,7 @@
    lo del mismo origen; lo de otros orígenes (los PDF de los libros en
    Google Drive) NO se intercepta: la app los descarga o los lee de
    IndexedDB como siempre. */
-var CACHE = "mg-app-ind-v15";
+var CACHE = "mg-app-ind-v16";
 var SHELL = [
   "./",
   "index.html",

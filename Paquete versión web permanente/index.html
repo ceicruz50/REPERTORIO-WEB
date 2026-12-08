@@ -1201,6 +1201,10 @@ function renderLetterChips(){
     c.setAttribute("data-letter", item.v);
     c.setAttribute("aria-pressed", activeLetter === item.v ? "true" : "false");
     c.addEventListener("click", function(){
+      /* Tocar una letra limpia la búsqueda escrita: con q, renderIndex
+         borraba la letra recién tocada y la lista no cambiaba (se veía
+         trabada). */
+      if (searchInput.value){ searchInput.value = ""; }
       activeLetter = item.v;
       wrap.querySelectorAll(".chip").forEach(function(x){ x.setAttribute("aria-pressed", x === c ? "true" : "false"); });
       renderIndex();
@@ -3588,7 +3592,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v13";
+var APP_CACHE = "mg-app-ind-v16";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
