@@ -337,13 +337,10 @@
       <button class="chip" type="button" data-book="E" aria-pressed="false">Libro E</button>
       <button class="chip" type="button" data-book="L" aria-pressed="false">Libro L</button>
       <button class="chip" type="button" data-book="PZ" aria-pressed="false">Libro P-Z</button>
-      <button class="chip" type="button" data-book="MISA_V" aria-pressed="false">Misa Violines</button>
+      <button class="chip" type="button" data-book="MISA_V" aria-pressed="false">Misa</button>
       <button class="chip" type="button" data-book="JSV" aria-pressed="false">Javier Solís</button>
       <button class="chip" type="button" data-book="TB_V" aria-pressed="false">Tequila Brass</button>
-      <span class="chip-group-label">Otros</span>
-      <button class="chip" type="button" data-book="PAP_V" aria-pressed="false">Papeles Actualizados (Violines)</button>
-      <button class="chip" type="button" data-book="LN_V" aria-pressed="false">Libros Nuevos (Violines)</button>
-      <button class="chip" type="button" data-book="MTM_V" aria-pressed="false">María De Todas Las Marías (Violines)</button>
+      <button class="chip" type="button" data-book="__otros__" aria-pressed="false">Otros</button>
     </div>
     <div class="chips bookchips hidden" role="group" aria-label="Filtrar por parte de la misa" id="misa-chips"></div>
     <div class="chips" role="group" aria-label="Filtrar por letra" id="letter-chips"></div>
@@ -614,6 +611,8 @@ var SONGS = [{"t": "Abrazame", "k": "abrazame", "b": "AD", "bl": "Libro A-D", "d
 SONGS = SONGS.concat([{"t": "A Ti Virgencita (Hombre)", "k": "a ti virgencita hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [50], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "A Ti Virgencita (Mujer)", "k": "a ti virgencita mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [49], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Adiós, Adiós Amor", "k": "adios adios amor", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [39], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Adiós Reyna del Cielo", "k": "adios reyna del cielo", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [41], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Adiós Reyna del Cielo", "k": "adios reyna del cielo", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [40], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alabanza al Sr. del Desmayo", "k": "alabanza al sr del desmayo", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [51], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alabanza al Sr. del Desmayo", "k": "alabanza al sr del desmayo", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [44], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alegría", "k": "alegria", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín · ginas", "p": [44, 45], "pm": [["Violín", ""], ["ginas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alegría", "k": "alegria", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta 1ª · Trompeta", "p": [41, 42], "pm": [["Trompeta 1ª", ""], ["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alejandra", "k": "alejandra", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [46, 47], "pm": [["Violines", ""], ["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Aleluya", "k": "aleluya", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Aleluya · Trompeta", "p": [17], "pm": [["Trompeta", ""]], "duda": false, "mp": "Aleluya"}, {"t": "Aleluya (4)", "k": "aleluya 4", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Aleluya · Violines", "p": [19], "pm": [["Violines", ""]], "duda": false, "mp": "Aleluya"}, {"t": "Aleluya (Hombre, Misa Oaxaqueña) / Aleluya (Mujer)", "k": "aleluya hombre misa oaxaquena aleluya mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Aleluya · Violines", "p": [18], "pm": [["Violines", ""]], "duda": false, "mp": "Aleluya"}, {"t": "Aleluya (mujer)", "k": "aleluya mujer", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Aleluya · Violines", "p": [18], "pm": [["Violines", ""]], "duda": false, "mp": "Aleluya"}, {"t": "Alma de Cristo", "k": "alma de cristo", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [38], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alma de Cristo", "k": "alma de cristo", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [39], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alma Misionera", "k": "alma misionera", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [40], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Alma Misionera", "k": "alma misionera", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [38], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Altísimo Señor", "k": "altisimo senor", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [48], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Altísimo Señor", "k": "altisimo senor", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [43], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Amor Eterno", "k": "amor eterno", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [42, 43], "pm": [["Violines", ""], ["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Ave María", "k": "ave maria", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [37], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Ave María", "k": "ave maria", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [52], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Ave María", "k": "ave maria", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [53], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Ave María", "k": "ave maria", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [47, 48], "pm": [["Trompeta", ""], ["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Buenos Días Paloma Blanca", "k": "buenos dias paloma blanca", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [54], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canción Mixteca", "k": "cancion mixteca", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [51], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canción Mixteca (A)", "k": "cancion mixteca a", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [56], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canción Mixteca (Pau)", "k": "cancion mixteca pau", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [55], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canto a la Madre (Hombre)", "k": "canto a la madre hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [57], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canto a la Madre (Hombre)", "k": "canto a la madre hombre", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [46], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canto a la Madre (Mujer)", "k": "canto a la madre mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [58], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canto a la Madre (Mujer)", "k": "canto a la madre mujer", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [45], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Canto Final (Misa Oaxaqueña)", "k": "canto final misa oaxaquena", "b": "MISA_V", "bl": "Misa Violines", "d": "Canto de salida · Violín", "p": [34, 35], "pm": [["Violín", ""], ["Violín", ""]], "duda": false, "mp": "Canto de salida"}, {"t": "Canto Final (Misa Oaxaqueña)", "k": "canto final misa oaxaquena", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Canto de salida · Trompeta", "p": [36], "pm": [["Trompeta", ""]], "duda": false, "mp": "Canto de salida"}, {"t": "Como No Creer en Dios", "k": "como no creer en dios", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [59], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Como No Creer en Dios", "k": "como no creer en dios", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [50], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Comunión (Misa Oaxaqueña)", "k": "comunion misa oaxaquena", "b": "MISA_V", "bl": "Misa Violines", "d": "Pescador o Comunión · Violines", "p": [32], "pm": [["Violines", ""]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Comunión (Misa Oaxaqueña) / Comunión", "k": "comunion misa oaxaquena comunion", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Pescador o Comunión · Trompeta", "p": [34], "pm": [["Trompeta", ""]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Cordero de Dios", "k": "cordero de dios", "b": "MISA_V", "bl": "Misa Violines", "d": "Cordero de Dios · Violines", "p": [29], "pm": [["Violines", ""]], "duda": false, "mp": "Cordero de Dios"}, {"t": "Cordero de Dios", "k": "cordero de dios", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Cordero de Dios · Trompetas", "p": [31], "pm": [["Trompetas", ""]], "duda": false, "mp": "Cordero de Dios"}, {"t": "Cordero de Dios", "k": "cordero de dios", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Cordero de Dios · Trompetas", "p": [32], "pm": [["Trompetas", ""]], "duda": false, "mp": "Cordero de Dios"}, {"t": "Cordero de Dios (Misa Oaxaqueña)", "k": "cordero de dios misa oaxaquena", "b": "MISA_V", "bl": "Misa Violines", "d": "Cordero de Dios · Violines", "p": [28], "pm": [["Violines", ""]], "duda": false, "mp": "Cordero de Dios"}, {"t": "Danza Húngara #5", "k": "danza hungara 5", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta 1 · Trompeta 2", "p": [52, 53], "pm": [["Trompeta 1", ""], ["Trompeta 2", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Danza Húngara No. 5", "k": "danza hungara no 5", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · n 3 · n 1 y 2", "p": [60, 61], "pm": [["n 3", ""], ["n 1 y 2", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "De Colores", "k": "de colores", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [65], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "De Colores", "k": "de colores", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [54], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Déjame Entrar", "k": "dejame entrar", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [62], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Déjame Entrar", "k": "dejame entrar", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [63], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Despierta", "k": "despierta", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [64], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Día Venturoso", "k": "dia venturoso", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [66], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Dios Nunca Muere", "k": "dios nunca muere", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [67], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Dueños una Paloma Blanca", "k": "duenos una paloma blanca", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Violines", "p": [49], "pm": [["Violines", ""]], "duda": true, "mp": "Repertorio general"}, {"t": "El Pastor", "k": "el pastor", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [69], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "El Pastor (Pau)", "k": "el pastor pau", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [68], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "El Pescador", "k": "el pescador", "b": "MISA_V", "bl": "Misa Violines", "d": "Pescador o Comunión · Violines", "p": [71], "pm": [["Violines", ""]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "El Pescador (Hombre)", "k": "el pescador hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Pescador o Comunión · Violines", "p": [70], "pm": [["Violines", ""]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Fascinación", "k": "fascinacion", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [72], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Fascinación", "k": "fascinacion", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [55], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Felicidades", "k": "felicidades", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [73], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Felicidades", "k": "felicidades", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [56, 57], "pm": [["Trompeta", ""], ["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Gloria", "k": "gloria", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Gloria · Trompeta", "p": [11], "pm": [["Trompeta", ""]], "duda": false, "mp": "Gloria"}, {"t": "Gloria", "k": "gloria", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Gloria · Violines", "p": [14], "pm": [["Violines", ""]], "duda": true, "mp": "Gloria"}, {"t": "Gloria / Gloria (Misa Oaxaqueña)", "k": "gloria gloria misa oaxaquena", "b": "MISA_V", "bl": "Misa Violines", "d": "Gloria · Violines", "p": [14], "pm": [["Violines", ""]], "duda": false, "mp": "Gloria"}, {"t": "Gloria (Misa Oaxaqueña)", "k": "gloria misa oaxaquena", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Gloria · Trompetas", "p": [13], "pm": [["Trompetas", ""]], "duda": false, "mp": "Gloria"}, {"t": "Gloria (Mujer)", "k": "gloria mujer", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Gloria · Trompetas", "p": [12], "pm": [["Trompetas", ""]], "duda": false, "mp": "Gloria"}, {"t": "Gloria (Mujer) / Gloria (Hombre)", "k": "gloria mujer gloria hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Gloria · Violines", "p": [12], "pm": [["Violines", ""]], "duda": false, "mp": "Gloria"}, {"t": "Gloria (Pau)", "k": "gloria pau", "b": "MISA_V", "bl": "Misa Violines", "d": "Gloria · Violines", "p": [13], "pm": [["Violines", ""]], "duda": false, "mp": "Gloria"}, {"t": "Gracias", "k": "gracias", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [74], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Gracias a la Vida", "k": "gracias a la vida", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [64], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Gracias Señor", "k": "gracias senor", "b": "MISA_V", "bl": "Misa Violines", "d": "Canto de salida · Violines", "p": [36], "pm": [["Violines", "parte por confirmar"]], "duda": false, "mp": "Canto de salida"}, {"t": "Gracias Señor", "k": "gracias senor", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [37], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Hermoso Cariño", "k": "hermoso carino", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [58, 59], "pm": [["Trompetas", ""], ["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Alegría", "k": "himno a la alegria", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [77], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Alegría", "k": "himno a la alegria", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [78], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Alegría", "k": "himno a la alegria", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [79], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Alegría", "k": "himno a la alegria", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas · Trompeta 1ª y 2ª", "p": [63, 65], "pm": [["Trompetas", ""], ["Trompeta 1ª y 2ª", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Familia", "k": "himno a la familia", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [75], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Familia", "k": "himno a la familia", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [76], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Familia", "k": "himno a la familia", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [60, 61, 62], "pm": [["Trompetas", ""], ["Trompetas", ""], ["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Humildad", "k": "himno a la humildad", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [80], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Himno a la Humildad", "k": "himno a la humildad", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [66], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Honor y Gloria", "k": "honor y gloria", "b": "MISA_V", "bl": "Misa Violines", "d": "Gloria · Violines", "p": [15], "pm": [["Violines", ""]], "duda": false, "mp": "Gloria"}, {"t": "Honor y Gloria", "k": "honor y gloria", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Gloria · Trompeta", "p": [15], "pm": [["Trompeta", ""]], "duda": false, "mp": "Gloria"}, {"t": "Inolvidable Amor", "k": "inolvidable amor", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [81], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Juntos Como Hermanos", "k": "juntos como hermanos", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [67], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Boda de Luis Alonso", "k": "la boda de luis alonso", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín · ginas", "p": [82, 83], "pm": [["Violín", ""], ["ginas", ""]], "duda": true, "mp": "Repertorio general"}, {"t": "La Boda de Luis Alonso", "k": "la boda de luis alonso", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [68, 69], "pm": [["Trompeta", ""], ["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La del Rebozo Blanco", "k": "la del rebozo blanco", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [84], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La del Rebozo Blanco", "k": "la del rebozo blanco", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [70], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Feria de las Flores (Pau)", "k": "la feria de las flores pau", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [86], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Feria de las Flores (Polo)", "k": "la feria de las flores polo", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [85], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Guadalupana", "k": "la guadalupana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [71], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Guadalupana (Hombre)", "k": "la guadalupana hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [87], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Guadalupana (Mujer)", "k": "la guadalupana mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [88], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Montaña", "k": "la montana", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [90], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Montaña", "k": "la montana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [74], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Virgen de la Macarena", "k": "la virgen de la macarena", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [91], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "La Virgen de la Macarena", "k": "la virgen de la macarena", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [73], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Lamento de las Campanas", "k": "lamento de las campanas", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [89], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Las Mañanitas (Hombre)", "k": "las mananitas hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [1], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Las Mañanitas (Mujer)", "k": "las mananitas mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [3], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Las Mañanitas (Pau)", "k": "las mananitas pau", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [2], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Llorarás en Navidad (Javier Solís, trans. MariachiScore)", "k": "lloraras en navidad javier solis trans mariachiscore", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Trompeta 1 · Trompeta 2 · Violín 1 · Violín 2 · Violín 3 · Vihuela · Guitarrón", "p": [126, 127, 128, 129, 130, 131, 132], "pm": [["Trompeta 1", ""], ["Trompeta 2", ""], ["Violín 1", ""], ["Violín 2", ""], ["Violín 3", ""], ["Vihuela", ""], ["Guitarrón", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Llorarás en Navidad (Javier Solís, trans. MariachiScore)", "k": "lloraras en navidad javier solis trans mariachiscore", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta 1 · Trompeta 2 · Violín 1 · Violín 2 · Violín 3 · Vihuela · Guitarrón", "p": [106, 107, 108, 109, 110, 111, 112], "pm": [["Trompeta 1", ""], ["Trompeta 2", ""], ["Violín 1", ""], ["Violín 2", ""], ["Violín 3", ""], ["Vihuela", ""], ["Guitarrón", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Madre de los Jóvenes", "k": "madre de los jovenes", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [93], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Madre de los Jóvenes", "k": "madre de los jovenes", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [75], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Madre Eres Ternura", "k": "madre eres ternura", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [92], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Madre Eres Ternura", "k": "madre eres ternura", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [76], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas al Padre", "k": "mananitas al padre", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [94], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas al Padre", "k": "mananitas al padre", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [77], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas al Sr. del Desmayo", "k": "mananitas al sr del desmayo", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [95], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas al Sr. del Desmayo", "k": "mananitas al sr del desmayo", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [78], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas Oaxaqueñas (hombre)", "k": "mananitas oaxaquenas hombre", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [79], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas Oaxaqueñas (PAU)", "k": "mananitas oaxaquenas pau", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [97], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas Oaxaqueñas (Pau)", "k": "mananitas oaxaquenas pau", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [80], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mañanitas Oaxaqueñas (TROVA)", "k": "mananitas oaxaquenas trova", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [98], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Marcha Nupcial", "k": "marcha nupcial", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [4], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Marcha Nupcial", "k": "marcha nupcial", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Trompetas", "p": [125], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mirando una Estrella", "k": "mirando una estrella", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [96], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Mirando una Estrella", "k": "mirando una estrella", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [81], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [5], "pm": [["Trompetas", "parte por confirmar"]], "duda": false, "mp": "Repertorio general"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Señor ten piedad · Trompetas", "p": [9], "pm": [["Trompetas", ""]], "duda": false, "mp": "Señor ten piedad"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Gloria · Trompetas", "p": [10], "pm": [["Trompetas", ""]], "duda": false, "mp": "Gloria"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Aleluya · Trompetas", "p": [16], "pm": [["Trompetas", ""]], "duda": false, "mp": "Aleluya"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Ofertorio · Trompetas", "p": [21], "pm": [["Trompetas", ""]], "duda": false, "mp": "Ofertorio"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Santo · Trompetas", "p": [27], "pm": [["Trompetas", ""]], "duda": false, "mp": "Santo"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Cordero de Dios · Trompetas", "p": [30], "pm": [["Trompetas", ""]], "duda": false, "mp": "Cordero de Dios"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Pescador o Comunión · Trompetas", "p": [33], "pm": [["Trompetas", ""]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Misa Panamericana", "k": "misa panamericana", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Canto de salida · Trompetas", "p": [35], "pm": [["Trompetas", "parte por confirmar"]], "duda": false, "mp": "Canto de salida"}, {"t": "Misa Panamericana Aleluya", "k": "misa panamericana aleluya", "b": "MISA_V", "bl": "Misa Violines", "d": "Aleluya · Violines", "p": [17], "pm": [["Violines", ""]], "duda": false, "mp": "Aleluya"}, {"t": "Misa Panamericana Angelus", "k": "misa panamericana angelus", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [8], "pm": [["Violines", "parte por confirmar"]], "duda": false, "mp": "Repertorio general"}, {"t": "Misa Panamericana Cordero de Dios", "k": "misa panamericana cordero de dios", "b": "MISA_V", "bl": "Misa Violines", "d": "Cordero de Dios · Violines", "p": [30], "pm": [["Violines", ""]], "duda": false, "mp": "Cordero de Dios"}, {"t": "Misa Panamericana Jerusalén está de Fiesta", "k": "misa panamericana jerusalen esta de fiesta", "b": "MISA_V", "bl": "Misa Violines", "d": "Pescador o Comunión · Violines", "p": [33], "pm": [["Violines", "parte por confirmar"]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Misa Panamericana La Calzada de Emaús", "k": "misa panamericana la calzada de emaus", "b": "MISA_V", "bl": "Misa Violines", "d": "Pescador o Comunión · Violines", "p": [31], "pm": [["Violines", ""]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Misa Panamericana Ofertorio", "k": "misa panamericana ofertorio", "b": "MISA_V", "bl": "Misa Violines", "d": "Ofertorio · Violines", "p": [19], "pm": [["Violines", ""]], "duda": false, "mp": "Ofertorio"}, {"t": "Misa Panamericana Santo", "k": "misa panamericana santo", "b": "MISA_V", "bl": "Misa Violines", "d": "Santo · Violines", "p": [24], "pm": [["Violines", ""]], "duda": false, "mp": "Santo"}, {"t": "Misa Panamericana Señor Ten Piedad", "k": "misa panamericana senor ten piedad", "b": "MISA_V", "bl": "Misa Violines", "d": "Señor ten piedad · Violines", "p": [11], "pm": [["Violines", ""]], "duda": false, "mp": "Señor ten piedad"}, {"t": "Nadie Te Ama Como Yo", "k": "nadie te ama como yo", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [99], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Nadie Te Ama Como Yo", "k": "nadie te ama como yo", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [82, 83], "pm": [["Trompetas", ""], ["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Nadie Te Ama Como Yo (Hombre)", "k": "nadie te ama como yo hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [100], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Nadie Te Ama Como Yo (PAU)", "k": "nadie te ama como yo pau", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [101], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Niña (Hombre)", "k": "nina hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [102], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Niña (Hombre)", "k": "nina hombre", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [85], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Niña (Mujer)", "k": "nina mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [103], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Niña (Mujer)", "k": "nina mujer", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [84], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Nuestra Iglesia", "k": "nuestra iglesia", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [104], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Ofertorio (Misa Oaxaqueña)", "k": "ofertorio misa oaxaquena", "b": "MISA_V", "bl": "Misa Violines", "d": "Ofertorio · Violines", "p": [20], "pm": [["Violines", ""]], "duda": false, "mp": "Ofertorio"}, {"t": "Ofertorio (Misa Oaxaqueña)", "k": "ofertorio misa oaxaquena", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Ofertorio · Trompeta", "p": [22], "pm": [["Trompeta", ""]], "duda": false, "mp": "Ofertorio"}, {"t": "Padre Nuestro", "k": "padre nuestro", "b": "MISA_V", "bl": "Misa Violines", "d": "Padre nuestro · Violín", "p": [27], "pm": [["Violín", ""]], "duda": false, "mp": "Padre nuestro"}, {"t": "Padre Nuestro", "k": "padre nuestro", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Padre nuestro · Trompeta", "p": [29], "pm": [["Trompeta", ""]], "duda": false, "mp": "Padre nuestro"}, {"t": "Padre Nuestro (Hombre)", "k": "padre nuestro hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Padre nuestro · Violines", "p": [26], "pm": [["Violines", ""]], "duda": false, "mp": "Padre nuestro"}, {"t": "Padre Nuestro (Hombre)", "k": "padre nuestro hombre", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Padre nuestro · Trompetas", "p": [28], "pm": [["Trompetas", ""]], "duda": false, "mp": "Padre nuestro"}, {"t": "Pescador de Hombres", "k": "pescador de hombres", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Pescador o Comunión · Trompetas", "p": [86], "pm": [["Trompetas", ""]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Por Ti Volare", "k": "por ti volare", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [105, 106], "pm": [["Violines", ""], ["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Por Ti Volare", "k": "por ti volare", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [87, 88], "pm": [["Trompetas", ""], ["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Que Alegría", "k": "que alegria", "b": "MISA_V", "bl": "Misa Violines", "d": "Canto de entrada · Violín", "p": [7], "pm": [["Violín", ""]], "duda": false, "mp": "Canto de entrada"}, {"t": "Que Detalle Señor", "k": "que detalle senor", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [107], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Que Detalle Señor", "k": "que detalle senor", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [89, 90], "pm": [["Trompetas", ""], ["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Yo No Soy Nada", "k": "yo no soy nada", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [90, 105], "pm": [["Trompetas", ""], ["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Regalo de Reyes (Javier Solís, trans. MariachiScore)", "k": "regalo de reyes javier solis trans mariachiscore", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Trompeta 1 · Trompeta 2 · Violín 1 · Violín 2 · Violín 3 · Vihuela · Guitarrón", "p": [145, 146, 147, 148, 149, 150, 151, 152], "pm": [["Trompeta 1", ""], ["Trompeta 2", ""], ["Violín 1", ""], ["Violín 2", ""], ["Violín 3", ""], ["Vihuela", ""], ["Vihuela", ""], ["Guitarrón", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Regalo de Reyes (Javier Solís, trans. MariachiScore)", "k": "regalo de reyes javier solis trans mariachiscore", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta 1 · Trompeta 2 · Violín 1 · Violín 2 · Violín 3 · Vihuela · Guitarrón", "p": [125, 126, 127, 128, 129, 130, 131, 132], "pm": [["Trompeta 1", ""], ["Trompeta 2", ""], ["Violín 1", ""], ["Violín 2", ""], ["Violín 3", ""], ["Vihuela", ""], ["Vihuela", ""], ["Guitarrón", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Ruega Por Nosotros", "k": "ruega por nosotros", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [108, 109], "pm": [["Violines", ""], ["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Ruega por Nosotros", "k": "ruega por nosotros", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [91, 92], "pm": [["Trompetas", ""], ["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Saber Q' Vendras", "k": "saber q vendras", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [23], "pm": [["Trompetas", "parte por confirmar"]], "duda": false, "mp": "Repertorio general"}, {"t": "Saber que Vendrás", "k": "saber que vendras", "b": "MISA_V", "bl": "Misa Violines", "d": "Ofertorio · Violines", "p": [21], "pm": [["Violines", "parte por confirmar"]], "duda": false, "mp": "Ofertorio"}, {"t": "Santo (Hombre y Mujer)", "k": "santo hombre y mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Santo · Violines", "p": [23], "pm": [["Violines", ""]], "duda": false, "mp": "Santo"}, {"t": "Santo (Hombre y Mujer)", "k": "santo hombre y mujer", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Santo · Trompetas", "p": [24], "pm": [["Trompetas", ""]], "duda": false, "mp": "Santo"}, {"t": "Santo (Misa Oaxaqueña)", "k": "santo misa oaxaquena", "b": "MISA_V", "bl": "Misa Violines", "d": "Santo · Violines", "p": [25], "pm": [["Violines", ""]], "duda": false, "mp": "Santo"}, {"t": "Santo (Misa Oaxaqueña)", "k": "santo misa oaxaquena", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Santo · Trompetas", "p": [26], "pm": [["Trompetas", ""]], "duda": false, "mp": "Santo"}, {"t": "Santo (Mujer)", "k": "santo mujer", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Santo · Trompetas", "p": [25], "pm": [["Trompetas", ""]], "duda": false, "mp": "Santo"}, {"t": "Santo / Santo", "k": "santo santo", "b": "MISA_V", "bl": "Misa Violines", "d": "Santo · Violines", "p": [22], "pm": [["Violines", ""]], "duda": false, "mp": "Santo"}, {"t": "Se Busca", "k": "se busca", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [110], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Se Busca", "k": "se busca", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [93], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Sendra, Señora", "k": "sendra senora", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [112], "pm": [["Violines", ""]], "duda": true, "mp": "Repertorio general"}, {"t": "Señor Ten Piedad", "k": "senor ten piedad", "b": "MISA_V", "bl": "Misa Violines", "d": "Señor ten piedad · Violines", "p": [10], "pm": [["Violines", ""]], "duda": false, "mp": "Señor ten piedad"}, {"t": "Señor Ten Piedad", "k": "senor ten piedad", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Señor ten piedad · Trompetas", "p": [6], "pm": [["Trompetas", ""]], "duda": false, "mp": "Señor ten piedad"}, {"t": "Señor Ten Piedad", "k": "senor ten piedad", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Señor ten piedad · Trompetas", "p": [7], "pm": [["Trompetas", ""]], "duda": false, "mp": "Señor ten piedad"}, {"t": "Señor Ten Piedad", "k": "senor ten piedad", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Señor ten piedad · Trompeta", "p": [8], "pm": [["Trompeta", ""]], "duda": false, "mp": "Señor ten piedad"}, {"t": "Señora Santa", "k": "senora santa", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [111], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Señora Santa", "k": "senora santa", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [94], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Señora, Señora", "k": "senora senora", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [95], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Sentimiento", "k": "sentimiento", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [113], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Serenata en el Tepeyac", "k": "serenata en el tepeyac", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [114], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Sin título legible", "k": "sin titulo legible", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [47], "pm": [["Trompeta", "parte por confirmar"]], "duda": true, "mp": "Repertorio general"}, {"t": "Sumergeme", "k": "sumergeme", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [115], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Sumérgeme", "k": "sumergeme", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [96], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Te lo Pido Por Favor", "k": "te lo pido por favor", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [116], "pm": [["Violín", ""]], "duda": true, "mp": "Repertorio general"}, {"t": "Te Lo Pido Por Favor", "k": "te lo pido por favor", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [97], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Tu Palabra", "k": "tu palabra", "b": "MISA_V", "bl": "Misa Violines", "d": "Tu palabra me da vida · Violines", "p": [16], "pm": [["Violines", ""]], "duda": false, "mp": "Tu palabra me da vida"}, {"t": "Tu Palabra", "k": "tu palabra", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Tu palabra me da vida · Trompetas", "p": [20], "pm": [["Trompetas", "parte por confirmar"]], "duda": false, "mp": "Tu palabra me da vida"}, {"t": "Tu Palabra Me Da Vida", "k": "tu palabra me da vida", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Tu palabra me da vida · Trompetas", "p": [98], "pm": [["Trompetas", ""]], "duda": false, "mp": "Tu palabra me da vida"}, {"t": "Tu Voz", "k": "tu voz", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [117], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Un Día Caminaba", "k": "un dia caminaba", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [101], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Un Día Caminaba (PAU) y Un Día Caminaba (sin marca)", "k": "un dia caminaba pau y un dia caminaba sin marca", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [119], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Un Motivo (Gilberto Barajas b; \"mariachi nuevo jalisciense\")", "k": "un motivo gilberto barajas b mariachi nuevo jalisciense", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Voice · Bass · Armonía · Trumpet A · Trumpet B · Trumpet C · Violín A · Violín B · Violín C · Violín D", "p": [133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144], "pm": [["Voice", ""], ["Bass", ""], ["Bass", ""], ["Armonía", ""], ["Armonía", ""], ["Trumpet A", ""], ["Trumpet B", ""], ["Trumpet C", ""], ["Violín A", ""], ["Violín B", ""], ["Violín C", ""], ["Violín D", ""]], "duda": true, "mp": "Repertorio general"}, {"t": "Un Motivo (Gilberto Barajas b; \"mariachi nuevo jalisciense\")", "k": "un motivo gilberto barajas b mariachi nuevo jalisciense", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Voice · Bass · Armonía · Trumpet A · Trumpet B · Trumpet C · Violín A · Violín B · Violín C · Violín D", "p": [113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124], "pm": [["Voice", ""], ["Bass", ""], ["Bass", ""], ["Armonía", ""], ["Armonía", ""], ["Trumpet A", ""], ["Trumpet B", ""], ["Trumpet C", ""], ["Violín A", ""], ["Violín B", ""], ["Violín C", ""], ["Violín D", ""]], "duda": true, "mp": "Repertorio general"}, {"t": "Un Nuevo Corazón", "k": "un nuevo corazon", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [120], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Un Nuevo Corazón", "k": "un nuevo corazon", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [100], "pm": [["Trompeta", "parte por confirmar"]], "duda": false, "mp": "Repertorio general"}, {"t": "Un Poco de Amor", "k": "un poco de amor", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · n I · n II", "p": [121, 122], "pm": [["n I", ""], ["n II", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Un Poco de Amor", "k": "un poco de amor", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [102], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Una Espiga", "k": "una espiga", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [99], "pm": [["Trompeta", "parte por confirmar"]], "duda": false, "mp": "Repertorio general"}, {"t": "Una Espiga (hombre) y Una Espiga (mujer)", "k": "una espiga hombre y una espiga mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Pescador o Comunión · Violín", "p": [118], "pm": [["Violín", "parte por confirmar"]], "duda": false, "mp": "Pescador o Comunión"}, {"t": "Vals Carmen", "k": "vals carmen", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violines", "p": [123], "pm": [["Violines", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Vals Carmen", "k": "vals carmen", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompetas", "p": [103], "pm": [["Trompetas", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Vamos Caminando", "k": "vamos caminando", "b": "MISA_V", "bl": "Misa Violines", "d": "Canto de entrada · Violines", "p": [9], "pm": [["Violines", "parte por confirmar"]], "duda": false, "mp": "Canto de entrada"}, {"t": "Vamos Caminando", "k": "vamos caminando", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Canto de entrada · Trompetas", "p": [4], "pm": [["Trompetas", "parte por confirmar"]], "duda": false, "mp": "Canto de entrada"}, {"t": "Ven Señor No Tardes (Entrada Adviento, Hombre)", "k": "ven senor no tardes entrada adviento hombre", "b": "MISA_V", "bl": "Misa Violines", "d": "Canto de entrada · Violines", "p": [6], "pm": [["Violines", ""]], "duda": false, "mp": "Canto de entrada"}, {"t": "Ven Señor No Tardes (Entrada Adviento, Mujer)", "k": "ven senor no tardes entrada adviento mujer", "b": "MISA_V", "bl": "Misa Violines", "d": "Canto de entrada · Violines", "p": [5], "pm": [["Violines", ""]], "duda": false, "mp": "Canto de entrada"}, {"t": "Ven Señor No Tardes (Hombre)", "k": "ven senor no tardes hombre", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Canto de entrada · Trompeta", "p": [2], "pm": [["Trompeta", ""]], "duda": false, "mp": "Canto de entrada"}, {"t": "Ven Señor No Tardes (Mujer)", "k": "ven senor no tardes mujer", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Canto de entrada · Trompetas", "p": [1], "pm": [["Trompetas", ""]], "duda": false, "mp": "Canto de entrada"}, {"t": "Venimos a tu Casa", "k": "venimos a tu casa", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Canto de entrada · Trompeta", "p": [3], "pm": [["Trompeta", "parte por confirmar"]], "duda": false, "mp": "Canto de entrada"}, {"t": "Virgencita de Zapopan", "k": "virgencita de zapopan", "b": "MISA_V", "bl": "Misa Violines", "d": "Repertorio general · Violín", "p": [124], "pm": [["Violín", ""]], "duda": false, "mp": "Repertorio general"}, {"t": "Virgencita de Zapopan", "k": "virgencita de zapopan", "b": "MISA_T", "bl": "Misa Trompetas", "d": "Repertorio general · Trompeta", "p": [104], "pm": [["Trompeta", ""]], "duda": false, "mp": "Repertorio general"}]);
 var BOOK_PAGES = {AD:161, E:142, L:204, PZ:212, MISA_V:152, MISA_T:132, PAP_V:55, LN_V:52, JSV:140, TB_V:175, MTM_V:1};
 var BOOK_LABELS = {AD:"Libro A-D", E:"Libro E", L:"Libro L", PZ:"Libro P-Z", MISA_V:"Misa Violines", MISA_T:"Misa Trompetas", PAP_V:"Papeles Actualizados (Violines)", LN_V:"Libros Nuevos (Violines)", JSV:"Javier Solís (Violines)", TB_V:"Tequila Brass (Violines)", MTM_V:"María De Todas Las Marías (Violines)"};
+/* Etiquetas cortas para pestañas y para la chip de libro de cada fila. */
+var BOOK_SHORT_LABELS = {AD:"Libro A-D", E:"Libro E", L:"Libro L", PZ:"Libro P-Z", MISA_V:"Misa", MISA_T:"Misa", PAP_V:"Papeles Actualizados", LN_V:"Libros Nuevos", JSV:"Javier Solís", TB_V:"Tequila Brass", MTM_V:"Otros", __otros__:"Otros"};
 /* En línea, cada hoja se renderiza directo del PDF público del libro en Drive
    (pdf.js local). Sin internet se usa el PDF guardado en la base local. */
 var DRIVE_BOOK_IDS = {AD:"1t-sJF3JrwBT0AEJTcKGhOjt2-2hdzvj_", E:"1d-QktNBnImbOGOn1EcMz_a0exrUJSXV_", L:"13OE1NyHzKPWx-_9CnpB5CUfR5FISyweU", PZ:"12iD70HFKu008IaGR2AyVATpDYoDu5YlT"};
@@ -889,6 +888,7 @@ function activeSongs(){
   return VAR_SONGS.armonias;
 }
 function bookLabel(code){
+  if (code === "__otros__") return "Otros";
   if (BOOK_LABELS[code]) return BOOK_LABELS[code];
   var found = "";
   VARIANT_IDS.forEach(function(v){
@@ -939,12 +939,14 @@ function syncVariantPickers(){
   buildVariantPickers();
 }
 buildVariantPickers();
-/* Apartado «Otros»: Libros Nuevos, Papeles Actualizados y las 9
-   partituras sueltas de Armonías se agrupan bajo un encabezado común
-   en las pestañas del índice (y en el panel «Libros de la variante»).
-   Solo etiqueta: ningún archivo cambia de nombre ni de hojas, así que
-   la reparación al arrancar (matching por nombre + nº de hojas) sigue
-   funcionando y los libros ya guardados no necesitan recargarse. */
+/* Apartado «Otros»: Papeles Actualizados, Libros Nuevos y las canciones
+   sueltas conocidas se agrupan en UNA sola pestaña «Otros» por variante.
+   No crean pestaña propia, pero sus canciones siguen en «Todos», en su
+   letra y en la búsqueda. El emparejamiento es robusto: nombre normalizado
+   (sin acentos/mayúsculas/puntuación/espacios extra, con o sin «.pdf» y con
+   o sin el instrumento entre paréntesis) o etiqueta del catálogo limpio de
+   sus canciones. Así «María De Todas Las Marías (Vihuela)» ya no se escapa
+   de Otros por una diferencia de cadena exacta. */
 var OTROS_FILES = {
   trompetas: ["Libros Nuevos (Trompetas).pdf", "Papeles Actualizados (Trompetas).pdf", "María De Todas Las Marías (Trompetas).pdf", "La chuparrosa (Trompetas).pdf", "Que chulada de mujer (Trompetas).pdf", "Felicidades (Trompetas).pdf"],
   armonias: ["Libros Nuevos (Vihuela).pdf", "Papeles Actualizados (Vihuela).pdf",
@@ -952,49 +954,171 @@ var OTROS_FILES = {
     "Las Indias (Vihuela).pdf", "Loco (Vihuela).pdf", "Mary Es Mi Amor (Vihuela).pdf",
     "Popurri Mis Caballos (Vihuela).pdf", "Somos Novios (Vihuela).pdf", "Tango Bolero (Vihuela).pdf", "María De Todas Las Marías (Vihuela).pdf"]
 };
+var OTROS_CORES = {
+  trompetas: [
+    { core: "libros nuevos", label: "Libros Nuevos" },
+    { core: "papeles actualizados", label: "Papeles Actualizados" },
+    { core: "maria de todas las marias", label: "Otros" },
+    { core: "la chuparrosa", label: "Otros" },
+    { core: "que chulada de mujer", label: "Otros" },
+    { core: "felicidades", label: "Otros" }
+  ],
+  armonias: [
+    { core: "libros nuevos", label: "Libros Nuevos" },
+    { core: "papeles actualizados", label: "Papeles Actualizados" },
+    { core: "atotonilco", label: "Otros" },
+    { core: "besame mucho", label: "Otros" },
+    { core: "fiesta en jalisco", label: "Otros" },
+    { core: "las indias", label: "Otros" },
+    { core: "loco", label: "Otros" },
+    { core: "mary es mi amor", label: "Otros" },
+    { core: "popurri mis caballos", label: "Otros" },
+    { core: "somos novios", label: "Otros" },
+    { core: "tango bolero", label: "Otros" },
+    { core: "maria de todas las marias", label: "Otros" }
+  ]
+};
+function bookNameKey(name){
+  return norm(String(name || "").replace(/\.pdf$/i, ""));
+}
+function stripBookSuffixTokens(key){
+  var parts = key.split(" ").filter(Boolean);
+  var drop = { pdf:1, vihuela:1, trompeta:1, trompetas:1, violin:1, violines:1, copia:1, copy:1 };
+  while (parts.length > 1 && (drop[parts[parts.length - 1]] || /^\d+$/.test(parts[parts.length - 1]))) parts.pop();
+  return parts.join(" ");
+}
+function otrosCoreLabel(v, text){
+  var key = stripBookSuffixTokens(bookNameKey(text));
+  var list = OTROS_CORES[v] || [];
+  for (var i = 0; i < list.length; i++){
+    if (key === list[i].core) return list[i].label;
+  }
+  return "";
+}
 function isOtrosBook(v, b){
-  var list = OTROS_FILES[v] || [];
-  return !!b.fileName && list.indexOf(b.fileName) >= 0;
+  if (!b) return false;
+  if (otrosCoreLabel(v, b.fileName) || otrosCoreLabel(v, b.name)) return true;
+  /* Respaldo por catálogo limpio: la etiqueta (bl) de sus canciones. */
+  var songs = (typeof VAR_SONGS !== "undefined" && VAR_SONGS[v]) || [];
+  for (var i = 0; i < songs.length; i++){
+    if (songs[i].b === b.code) return !!otrosCoreLabel(v, songs[i].bl);
+  }
+  return false;
+}
+var OTROS_CODES_CACHE = {};
+function otrosBookCodes(v){
+  if (v === "violines") return ["PAP_V", "LN_V", "MTM_V"];
+  var books = VAR_BOOKS[v] || [];
+  var sig = v + "|" + books.map(function(b){ return b.code + ":" + (b.fileName || b.name || "") + ":" + (b.pages || 0); }).join("|");
+  if (!OTROS_CODES_CACHE[sig]) OTROS_CODES_CACHE[sig] = books.filter(function(b){ return isOtrosBook(v, b); }).map(function(b){ return b.code; });
+  return OTROS_CODES_CACHE[sig];
+}
+function isOtrosSong(s){
+  if (!s) return false;
+  var v = s._variant || currentVariant;
+  if (v === "violines") return s.b === "PAP_V" || s.b === "LN_V" || s.b === "MTM_V";
+  if (otrosCoreLabel(v, s.bl)) return true;
+  return otrosBookCodes(v).indexOf(s.b) >= 0;
+}
+function keyHasPhrase(key, phrase){
+  return (" " + key + " ").indexOf(" " + phrase + " ") >= 0;
+}
+function bookPartNo(key){
+  var m = key.match(/\bparte\s*([12])\b/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+function variantBookInfoRaw(v, b){
+  var rawName = (b && (b.fileName || b.name)) || "";
+  var key = bookNameKey(rawName);
+  var otrosLabel = otrosCoreLabel(v, rawName);
+  if (otrosLabel || isOtrosBook(v, b)) return { group: "otros", rank: 80, label: otrosLabel || "Otros" };
+  var part = bookPartNo(key);
+  function ranged(base, rank, label){
+    if (part === 1) return { group: "regular", rank: rank + 1, label: label + " Parte 1" };
+    if (part === 2) return { group: "regular", rank: rank + 2, label: label + " Parte 2" };
+    return { group: "regular", rank: rank, label: label };
+  }
+  if (v === "armonias"){
+    if (keyHasPhrase(key, "raul castillo")) return { group: "extra", rank: 100, label: "Raúl Castillo" };
+    if (keyHasPhrase(key, "javier solis")) return { group: "extra", rank: 110, label: "Javier Solís" };
+    if (keyHasPhrase(key, "repertorio otros")) return { group: "extra", rank: 120, label: "Repertorio Otros" };
+    if (keyHasPhrase(key, "a e")) return ranged("ae", 10, "A-E");
+    if (keyHasPhrase(key, "f m")) return { group: "regular", rank: 20, label: "F-M" };
+    if (keyHasPhrase(key, "n z")) return ranged("nz", 30, "N-Z");
+    if (keyHasPhrase(key, "misa")) return { group: "regular", rank: 40, label: "Misa" };
+    if (keyHasPhrase(key, "libro verde") || keyHasPhrase(key, "verde")) return { group: "regular", rank: 50, label: "Libro Verde" };
+    if (keyHasPhrase(key, "tequila brass")) return { group: "regular", rank: 60, label: "Tequila Brass" };
+    if (b && b.extra) return { group: "extra", rank: 190, label: String(b.name || rawName).replace(/\.pdf$/i, "") };
+  } else if (v === "trompetas"){
+    if (keyHasPhrase(key, "a e")) return ranged("ae", 10, "A-E");
+    if (keyHasPhrase(key, "f l")) return { group: "regular", rank: 20, label: "F-L" };
+    if (keyHasPhrase(key, "m q")) return ranged("mq", 30, "M-Q");
+    if (keyHasPhrase(key, "r y")) return ranged("ry", 40, "R-Y");
+    if (keyHasPhrase(key, "m k")) return { group: "regular", rank: 50, label: "M-K (anterior)" };
+    if (keyHasPhrase(key, "tequila brass")) return { group: "regular", rank: 60, label: "Tequila Brass" };
+    if (keyHasPhrase(key, "javier solis")) return { group: "regular", rank: 70, label: "Javier Solís" };
+  }
+  return { group: "unknown", rank: 900, label: String((b && b.name) || rawName).replace(/\.pdf$/i, "") };
+}
+var BOOK_INFO_CACHE = {};
+function variantBookInfo(v, b){
+  var key = v + "|" + ((b && b.code) || "") + "|" + ((b && (b.fileName || b.name)) || "") + "|" + ((b && b.pages) || 0) + "|" + ((b && b.extra) ? 1 : 0);
+  if (!BOOK_INFO_CACHE[key]) BOOK_INFO_CACHE[key] = variantBookInfoRaw(v, b);
+  return BOOK_INFO_CACHE[key];
+}
+function bookChipDefs(v, books){
+  var defs = [{ code: "", label: "Todos" }];
+  if (v === "violines"){
+    ["AD", "E", "L", "PZ", "MISA_V", "JSV", "TB_V"].forEach(function(code){
+      defs.push({ code: code, label: BOOK_SHORT_LABELS[code] });
+    });
+    defs.push({ code: "__otros__", label: "Otros" });
+    return defs;
+  }
+  if (v === "trompetas") defs.push({ code: "MISA_T", label: "Misa" });
+  var regular = [], extras = [], unknown = [], hasOtros = false;
+  (books || []).forEach(function(b, i){
+    var info = variantBookInfo(v, b);
+    var item = { code: b.code, label: info.label, rank: info.rank, at: i };
+    if (info.group === "otros") hasOtros = true;
+    else if (info.group === "extra") extras.push(item);
+    else if (info.group === "unknown") unknown.push(item);
+    else regular.push(item);
+  });
+  function byRank(a, b){ return (a.rank - b.rank) || (a.at - b.at); }
+  regular.sort(byRank); extras.sort(byRank); unknown.sort(byRank);
+  regular.forEach(function(d){ defs.push({ code: d.code, label: d.label }); });
+  if (hasOtros) defs.push({ code: "__otros__", label: "Otros" });
+  if (v === "armonias" && extras.length){
+    defs.push({ code: "__extra__", label: "Libros extra (emergencias)", header: true });
+    extras.forEach(function(d){ defs.push({ code: d.code, label: d.label }); });
+  } else {
+    extras.forEach(function(d){ defs.push({ code: d.code, label: d.label }); });
+  }
+  /* Libros desconocidos/futuros: después de los conocidos, nunca se pierden. */
+  unknown.forEach(function(d){ defs.push({ code: d.code, label: d.label }); });
+  return defs;
+}
+function shortBookLabel(s){
+  if (!s) return "";
+  if (BOOK_SHORT_LABELS[s.b]) return BOOK_SHORT_LABELS[s.b];
+  var v = s._variant || currentVariant;
+  var books = (typeof VAR_BOOKS !== "undefined" && VAR_BOOKS[v]) || [];
+  for (var i = 0; i < books.length; i++){
+    if (books[i].code === s.b){
+      var info = variantBookInfo(v, books[i]);
+      if (info.group !== "unknown") return info.label;
+      break;
+    }
+  }
+  var fromLabel = variantBookInfo(v, { name: s.bl || "", fileName: s.bl || "" });
+  if (fromLabel.group !== "unknown") return fromLabel.label;
+  return String(s.bl || "").replace(/\s*\([^)]*\)\s*$/, "").trim();
 }
 function renderBookChips(){
   var wrap = document.getElementById("book-chips");
   if (!wrap) return;
-  var defs = [{ code: "", label: "Todos" }];
-  if (currentVariant === "violines"){
-    /* Papeles Actualizados y Libros Nuevos van bajo el apartado «Otros». */
-    VIOLIN_BOOK_CODES.forEach(function(code){
-      if (code === "PAP_V" || code === "LN_V" || code === "MTM_V") return;
-      defs.push({ code: code, label: BOOK_LABELS[code] });
-    });
-    defs.push({ code: "__otros__", label: "Otros", header: true });
-    ["PAP_V", "LN_V", "MTM_V"].forEach(function(code){
-      defs.push({ code: code, label: BOOK_LABELS[code] });
-    });
-  } else {
-    /* Los libros extra van aparte bajo su encabezado (en Trompetas, el libro Javier Solís).
-       Los de «Otros» (Libros Nuevos, Papeles Actualizados y sueltas) van bajo su propio encabezado. */
-    var regular = [], otros = [], extras = [];
-    VAR_BOOKS[currentVariant].forEach(function(b){
-      var isExtra = !!b.extra;
-      if (!isExtra){
-        var m = (currentVariant === "armonias") ? armoniasCleanEntries(b.fileName, b.pages)
-              : (currentVariant === "trompetas") ? trompetasCleanEntries(b.fileName, b.pages) : null;
-        if (m) isExtra = m.extra;
-      }
-      if (!isExtra && isOtrosBook(currentVariant, b)) otros.push(b);
-      else (isExtra ? extras : regular).push(b);
-    });
-    if (currentVariant === "trompetas") defs.push({ code: "MISA_T", label: "Misa Trompetas" });
-    regular.forEach(function(b){ defs.push({ code: b.code, label: b.name }); });
-    if (otros.length){
-      defs.push({ code: "__otros__", label: "Otros", header: true });
-      otros.forEach(function(b){ defs.push({ code: b.code, label: b.name }); });
-    }
-    if (extras.length){
-      defs.push({ code: "__extra__", label: (currentVariant === "trompetas" ? "Javier Solís (Trompetas)" : "Libros extra (emergencias)"), header: true });
-      extras.forEach(function(b){ defs.push({ code: b.code, label: b.name }); });
-    }
-  }
+  var defs = bookChipDefs(currentVariant, VAR_BOOKS[currentVariant] || []);
   wrap.innerHTML = "";
   defs.forEach(function(d){
     if (d.header){
@@ -1044,6 +1168,7 @@ function applyVariant(v){
     var el = document.getElementById(id); if (el) el.classList.toggle("hidden", isV);
   });
   activeBook = ""; activeLetter = ""; activeMisaPart = "";
+  if (typeof indexScrollY !== "undefined") indexScrollY = 0;
   syncVariantPickers();
   renderBookChips();
   renderMisaChips();
@@ -1053,7 +1178,24 @@ function applyVariant(v){
   window.scrollTo(0, 0);
 }
 function bookSongs(book){
+  if (book === "__otros__") return activeSongs().filter(function(s){ return isOtrosSong(s); });
   return activeSongs().filter(function(s){ return s.b === book; });
+}
+function compareSongsAlpha(a, b){
+  /* La letra manda en el grupo: «23 de Infantería» va en la D (como su
+     encabezado), no antes de la A por empezar con número. */
+  var al = a.letter === "?" ? "ZZ" : a.letter, bl2 = b.letter === "?" ? "ZZ" : b.letter;
+  if (al < bl2) return -1;
+  if (al > bl2) return 1;
+  var at = a.nt.replace(/^[^a-z]+/, ""), bt = b.nt.replace(/^[^a-z]+/, "");
+  if (at < bt) return -1;
+  if (at > bt) return 1;
+  var ab = a._nbl || (a._nbl = norm(a.bl || "")), bb = b._nbl || (b._nbl = norm(b.bl || ""));
+  if (ab < bb) return -1;
+  if (ab > bb) return 1;
+  var ap = (a.p && a.p[0]) || 0, bp = (b.p && b.p[0]) || 0;
+  if (ap !== bp) return ap - bp;
+  return a.idx - b.idx;
 }
 function findSongByPage(book, p){
   var list = activeSongs();
@@ -1062,36 +1204,76 @@ function findSongByPage(book, p){
 }
 function scoreSong(s, q){
   if (!q) return 1;
-  var words = q.split(" ");
-  var hay = [s.nt, s.nd, s.nk].concat(s.na);
-  for (var h=0; h<hay.length; h++){
-    var t = hay[h];
-    if (t === q) return 100;
-    if (t.indexOf(q) === 0) return 90;
-    if ((" " + t).indexOf(" " + q) !== -1) return 80;
-    if (t.indexOf(q) !== -1) return 70;
-  }
-  var ok = true;
-  for (var w=0; w<words.length; w++){
-    var found = false;
-    for (var k=0;k<hay.length;k++){ if (hay[k].indexOf(words[w]) !== -1){ found = true; break; } }
-    if (!found){ ok = false; break; }
-  }
-  return ok ? 50 : 0;
+  /* Búsqueda tolerante: q y los campos ya vienen normalizados con norm()
+     (sin acentos —incluida la ñ—, sin mayúsculas ni puntuación y con los
+     espacios colapsados). La frase exacta manda; si no es frase, la canción
+     aparece cuando TODAS las palabras buscadas están en sus campos
+     buscables, en cualquier orden y aunque falten palabras intermedias
+     («feria flores» y «flores feria» encuentran «La Feria de las Flores»).
+     Las palabras de una letra se ignoran si hay otras («feria d flores»).
+     Una palabra parcial cuenta como presente («herm» → «Hermoso Cariño»).
+     Si falta una palabra real, no hay coincidencia: no se inventan. */
+  var words = q.split(" ").filter(Boolean);
+  var sig = words.filter(function(w){ return w.length > 1; });
+  if (!sig.length) sig = words;
+  var fields = [
+    { t: s.nt || "", w: 30 },
+    { t: s.nk || "", w: 25 }
+  ].concat((s.na || []).map(function(t){ return { t: t || "", w: 20 }; }))
+   .concat([{ t: s.nd || "", w: 5 }]);
+  var phrase = sig.join(" ");
+  var best = 0;
+  fields.forEach(function(f){
+    if (!f.t) return;
+    if (f.t === phrase) best = Math.max(best, 1000 + f.w);
+    else if (f.t.indexOf(phrase) === 0) best = Math.max(best, 900 + f.w);
+    else if ((" " + f.t).indexOf(" " + phrase) !== -1) best = Math.max(best, 850 + f.w);
+    else if (f.t.indexOf(phrase) !== -1) best = Math.max(best, 800 + f.w);
+  });
+  if (best) return best;
+  var allPresent = sig.every(function(w){
+    return fields.some(function(f){ return f.t.indexOf(w) !== -1; });
+  });
+  if (!allPresent) return 0;
+  var title = s.nt || "";
+  var titleTokens = title.split(" ").filter(Boolean);
+  var allInTitle = sig.every(function(w){ return title.indexOf(w) !== -1; });
+  var score = allInTitle ? 700 : 500;
+  sig.forEach(function(w){
+    if (titleTokens.indexOf(w) !== -1) score += 10;
+    else if (title.indexOf(w) !== -1) score += 4;
+  });
+  var pos = -1, ordered = true;
+  sig.forEach(function(w){
+    var at = title.indexOf(w);
+    if (at === -1 || at < pos) ordered = false;
+    else pos = at;
+  });
+  if (allInTitle && ordered) score += 40;
+  return score;
 }
 function searchSongs(qRaw, letter, book){
   var q = norm(qRaw);
   var out = [];
   var list = activeSongs();
+  /* Sin texto: «Todos», una letra (de todos los libros) y «Otros» van en
+     orden alfabético; dentro de un libro se conserva su orden de páginas.
+     Con texto manda la relevancia de siempre. */
+  var alpha = !q && (!!letter || !book || book === "__otros__");
   for (var i=0;i<list.length;i++){
     var s = list[i];
-    if (book && s.b !== book) continue;
-    if (typeof activeMisaPart !== "undefined" && activeMisaPart && s.mp !== activeMisaPart) continue;
-    if (letter && s.letter !== letter) continue;
+    if (letter){
+      if (s.letter !== letter) continue;
+    } else if (book === "__otros__"){
+      if (!isOtrosSong(s)) continue;
+    } else if (book && s.b !== book) continue;
+    if (!letter && typeof activeMisaPart !== "undefined" && activeMisaPart && s.mp !== activeMisaPart) continue;
     var sc = scoreSong(s, q);
     if (sc > 0) out.push({s:s, sc:sc});
   }
-  out.sort(function(a,b){ return b.sc - a.sc || a.s.idx - b.s.idx; });
+  if (q) out.sort(function(a,b){ return b.sc - a.sc || a.s.idx - b.s.idx; });
+  else if (alpha) out.sort(function(a,b){ return compareSongsAlpha(a.s, b.s); });
+  else out.sort(function(a,b){ return a.s.idx - b.s.idx; });
   return out.map(function(x){ return x.s; });
 }
 function esc(s){
@@ -1110,11 +1292,30 @@ function highlight(title, qRaw){
 var viewCover = document.getElementById("view-cover");
 var viewIndex = document.getElementById("view-index");
 var viewViewer = document.getElementById("view-viewer");
-function show(view){
+var indexScrollY = 0;
+function rememberIndexScroll(){
+  if (typeof viewIndex !== "undefined" && viewIndex && !viewIndex.classList.contains("hidden")){
+    indexScrollY = window.scrollY || window.pageYOffset || 0;
+  }
+}
+function scrollIndexTop(){
+  indexScrollY = 0;
+  window.scrollTo(0, 0);
+}
+function show(view, keepScroll){
   viewCover.classList.toggle("hidden", view !== "cover");
   viewIndex.classList.toggle("hidden", view !== "index");
   viewViewer.classList.toggle("hidden", view !== "viewer");
-  window.scrollTo(0,0);
+  if (!keepScroll) window.scrollTo(0,0);
+}
+/* Regresar del visor al índice: la lista queda donde estaba (p. ej. en la
+   H), no salta al principio. Se restaura después de renderizar. */
+function returnToIndex(){
+  show("index", true);
+  renderIndex();
+  var y = indexScrollY || 0;
+  window.scrollTo(0, y);
+  if (window.requestAnimationFrame) window.requestAnimationFrame(function(){ window.scrollTo(0, y); });
 }
 
 /* ---------- Misa Repertorio: dos libros (MISA_V y MISA_T), con filtro por parte ---------- */
@@ -1134,6 +1335,7 @@ function renderMisaChips(){
       activeMisaPart = item.v;
       wrap.querySelectorAll(".chip").forEach(function(x){ x.setAttribute("aria-pressed", x === c ? "true" : "false"); });
       renderIndex();
+      scrollIndexTop();
     });
     wrap.appendChild(c);
   });
@@ -1163,7 +1365,7 @@ function songRow(s, q, showLetter){
   open.innerHTML =
     '<span class="song-main"><span class="song-title">' + highlight(s.t, q || "") +
     (isFavSong(s) ? '<span class="song-fav-star" title="Favorita">★</span>' : '') +
-    '<span class="song-book">' + esc(s.bl) + '</span>' +
+    '<span class="song-book">' + esc(shortBookLabel(s)) + '</span>' +
     (s.duda ? '<span class="song-duda">TÍTULO POR CONFIRMAR</span>' : '') +
     '</span>' + (s.d ? '<span class="song-part" style="display:block">' + esc(s.d) + '</span>' : '') +
     '</span><span class="song-page">' + pageLabel + '</span><span class="song-chev" aria-hidden="true">›</span>';
@@ -1189,9 +1391,14 @@ function renderLetterChips(){
   var wrap = document.getElementById("letter-chips");
   var letters = [];
   activeSongs().forEach(function(s){
-    if (activeBook && s.b !== activeBook) return;
     if (letters.indexOf(s.letter) === -1) letters.push(s.letter);
   });
+  if (typeof ADDED_ENTRIES !== "undefined"){
+    ADDED_ENTRIES.forEach(function(e){
+      var L = letterOf(addedDisplayTitle(e));
+      if (letters.indexOf(L) === -1) letters.push(L);
+    });
+  }
   letters.sort();
   if (activeLetter && letters.indexOf(activeLetter) === -1) activeLetter = "";
   wrap.innerHTML = "";
@@ -1203,11 +1410,17 @@ function renderLetterChips(){
     c.addEventListener("click", function(){
       /* Tocar una letra limpia la búsqueda escrita: con q, renderIndex
          borraba la letra recién tocada y la lista no cambiaba (se veía
-         trabada). */
+         trabada). La letra (y «Todas») es de todos los libros de la
+         variante: limpia el ámbito de libro y el filtro de parte de Misa. */
       if (searchInput.value){ searchInput.value = ""; }
       activeLetter = item.v;
-      wrap.querySelectorAll(".chip").forEach(function(x){ x.setAttribute("aria-pressed", x === c ? "true" : "false"); });
+      activeBook = "";
+      activeMisaPart = "";
+      renderBookChips();
+      renderMisaChips();
+      renderLetterChips();
       renderIndex();
+      scrollIndexTop();
     });
     wrap.appendChild(c);
   });
@@ -1283,15 +1496,16 @@ function renderIndex(){
 var searchTimer = null;
 searchInput.addEventListener("input", function(){
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(renderIndex, 60);
+  searchTimer = setTimeout(function(){ renderIndex(); scrollIndexTop(); }, 60);
 });
 btnClear.addEventListener("click", function(){
-  searchInput.value = ""; renderIndex(); searchInput.focus();
+  searchInput.value = ""; renderIndex(); scrollIndexTop(); searchInput.focus();
 });
 document.getElementById("btn-fav-filter").addEventListener("click", function(){
   favOnly = !favOnly;
   updateFavFilterBtn();
   renderIndex();
+  scrollIndexTop();
 });
 
 /* ---------- menú desplegable del índice: arranca cerrado para que la lista de canciones aproveche la pantalla ---------- */
@@ -1312,6 +1526,7 @@ function selectBook(code){
   renderMisaChips();
   renderLetterChips();
   renderIndex();
+  scrollIndexTop();
 }
 document.querySelectorAll("#book-chips .chip").forEach(function(chip){
   chip.addEventListener("click", function(){ selectBook(chip.getAttribute("data-book") || ""); });
@@ -1511,6 +1726,7 @@ function preloadNeighbors(){
   }, 450);
 }
 function openSong(s, idx){
+  rememberIndexScroll();
   if (!keepSetlistOnce){ clearActiveSetlist(); }
   keepSetlistOnce = false;
   show("viewer");
@@ -1518,6 +1734,7 @@ function openSong(s, idx){
   setSongPage(s, idx || 0);
 }
 function openPage(book, p){
+  rememberIndexScroll();
   show("viewer");
   requestWake();
   setRawPage(book, p);
@@ -1526,7 +1743,7 @@ document.getElementById("btn-to-index").addEventListener("click", function(){
   closeScoreMenu();
   exitFullscreen();
   releaseWake();
-  show("index"); renderIndex();
+  returnToIndex();
 });
 document.getElementById("btn-rotate").addEventListener("click", function(){
   zoom.rot = (zoom.rot + 90) % 360; fitZoom();
@@ -1685,7 +1902,7 @@ document.addEventListener("keydown", function(e){
     else if (!document.getElementById("score-menu").classList.contains("hidden")) closeScoreMenu();
     else if (!etEl.classList.contains("hidden")) closeEditTitle();
     else if (!qsEl.classList.contains("hidden")) closeQS();
-    else if (!viewViewer.classList.contains("hidden")){ exitFullscreen(); releaseWake(); show("index"); renderIndex(); }
+    else if (!viewViewer.classList.contains("hidden")){ exitFullscreen(); releaseWake(); returnToIndex(); }
   }
   if (!viewViewer.classList.contains("hidden") && qsEl.classList.contains("hidden")){
     var ae = document.activeElement;
@@ -1797,12 +2014,22 @@ function addedDisplayTitle(e){
   return e.title ? e.title : ("Hoja " + e.pageNum + " · " + e.book.title);
 }
 function addedSearch(qRaw, letter){
-  if (letter) return [];
   var q = norm(qRaw);
-  if (!q) return ADDED_ENTRIES.slice();
-  return ADDED_ENTRIES.filter(function(e){
-    return norm(addedDisplayTitle(e)).indexOf(q) !== -1 || norm(e.book.title).indexOf(q) !== -1;
+  var scored = [];
+  ADDED_ENTRIES.forEach(function(e){
+    if (letter && letterOf(addedDisplayTitle(e)) !== letter) return;
+    if (!q){ scored.push({ e: e, sc: 1 }); return; }
+    var sc = scoreSong({ nt: norm(addedDisplayTitle(e)), nk: norm(e.book.title || ""), nd: "", na: [] }, q);
+    if (sc > 0) scored.push({ e: e, sc: sc });
   });
+  if (q) scored.sort(function(a, b){
+    return (b.sc - a.sc) || (norm(addedDisplayTitle(a.e)) < norm(addedDisplayTitle(b.e)) ? -1 : 1);
+  });
+  else if (letter) scored.sort(function(a, b){
+    var at = norm(addedDisplayTitle(a.e)), bt = norm(addedDisplayTitle(b.e));
+    return at < bt ? -1 : (at > bt ? 1 : 0);
+  });
+  return scored.map(function(x){ return x.e; });
 }
 function addedRow(e, q){
   var row = document.createElement("div");
@@ -1889,6 +2116,7 @@ function updateAddedBar(){
   vSub.textContent = e.book.title + " · hoja " + (idx + 1) + " de " + e.book.pages.length;
 }
 function openAddedPage(e){
+  rememberIndexScroll();
   curAdded = e;
   show("viewer");
   requestWake();
@@ -2606,7 +2834,7 @@ document.getElementById("btn-cd-delete").addEventListener("click", function(){
     if (!book.pages.length){ var bki = ADDED_BOOKS.indexOf(book); if (bki !== -1) ADDED_BOOKS.splice(bki, 1); }
     curAdded = null;
     releaseWake(); updateFavFilterBtn();
-    show("index"); renderIndex();
+    returnToIndex();
     return;
   }
   var s = cur.song;
@@ -2618,7 +2846,7 @@ document.getElementById("btn-cd-delete").addEventListener("click", function(){
   document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
   renderLetterChips();
   releaseWake(); updateFavFilterBtn();
-  show("index"); renderIndex();
+  returnToIndex();
 });
 
 /* ---------- base local sin internet: los PDF guardados en este equipo (IndexedDB) ---------- */
@@ -3592,7 +3820,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v16";
+var APP_CACHE = "mg-app-ind-v17";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
@@ -3695,6 +3923,7 @@ refreshOfflinePill();
 /* arranque: contadores de la portada para la variante activa (Violines al abrir) */
 document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
 document.getElementById("stat-pages").textContent = (TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + (BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.MTM_V || 0)) + " páginas";
+renderBookChips();
 renderLetterChips();
 show("cover");
 initLocalDb();
