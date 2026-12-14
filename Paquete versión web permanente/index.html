@@ -308,7 +308,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v21</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v22</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -342,6 +342,7 @@
       <button class="chip" type="button" data-book="JSV" aria-pressed="false">Javier Solís</button>
       <button class="chip" type="button" data-book="TB_V" aria-pressed="false">Tequila Brass</button>
       <button class="chip" type="button" data-book="__otros__" aria-pressed="false">Otros</button>
+      <button class="chip" type="button" data-book="__sintitulo__" aria-pressed="false">Sin título (4)</button>
     </div>
     <div class="chips bookchips hidden" role="group" aria-label="Filtrar por parte de la misa" id="misa-chips"></div>
     <div class="chips" role="group" aria-label="Filtrar por letra" id="letter-chips"></div>
@@ -446,7 +447,7 @@
       <label>Título de la canción
         <input type="text" id="et-input" autocomplete="off" />
       </label>
-      <p class="ab-scope">Si un título quedó mal leído, corrígelo aquí: el cambio se refleja al momento en el índice y en la búsqueda. En esta versión la corrección se queda en esta sesión; quedará guardada de forma permanente cuando la app tenga su versión con servidor.</p>
+      <p class="ab-scope">Si un título quedó mal leído, corrígelo aquí: el cambio se refleja al momento en el índice y en la búsqueda. La corrección se guarda en este equipo: al volver a abrir la app, el título sigue puesto aquí.</p>
       <button class="ab-go" id="btn-et-save" type="button">Guardar título</button>
     </div>
   </div>
@@ -684,6 +685,41 @@ function letterOf(title){
   var n = norm(title).replace(/^[^a-z]+/,"");
   return (n.charAt(0) || "?").toUpperCase();
 }
+/* Partituras sin título: título de catálogo «Sin título legible» (con o
+   sin sufijo de página) o título automático tipo «hoja N» / «libro · hoja N».
+   Si Ivan ya le puso título en este equipo, el título guardado manda y ya
+   no cuenta como sin título aquí. */
+function isUntitledTitle(title){
+  var n = norm(title);
+  return n === "sin titulo" || n.indexOf("sin titulo legible") === 0 ||
+    /^hoja \d+$/.test(n) || / hoja \d+$/.test(n);
+}
+function isUntitledSong(s){ return !!s && isUntitledTitle(s.t); }
+/* Títulos corregidos con «Editar título» / «Poner título»: se guardan en
+   este equipo (localStorage), por variante + libro + hojas, y se aplican
+   al arrancar sobre el catálogo integrado y sobre los libros de variante
+   (también tras la reparación con el índice limpio). */
+var TITLE_OVERRIDES = {};
+try{ TITLE_OVERRIDES = lsGet("mg_title_overrides_v1", {}) || {}; }catch(e){}
+function songVariantOf(s){
+  return (s && s._variant) || ((s && s.b === "MISA_T") ? "trompetas" : "violines");
+}
+function titleOverrideKey(v, s){
+  return v + "|" + norm((s && (s.bl || s.b)) || "") + "|" + ((s && s.p) || []).join(",");
+}
+function applyTitleOverride(s){
+  if (!s) return s;
+  var val = TITLE_OVERRIDES[titleOverrideKey(songVariantOf(s), s)];
+  if (val){
+    s.t = val; s.nt = norm(val); s.nk = norm(val); s.letter = letterOf(val);
+    if (!isUntitledTitle(val)) s.duda = false;
+  }
+  return s;
+}
+function saveTitleOverride(s, val){
+  TITLE_OVERRIDES[titleOverrideKey(songVariantOf(s), s)] = val;
+  lsSet("mg_title_overrides_v1", TITLE_OVERRIDES);
+}
 /* Papeles Actualizados (Violines): 48 canciones sueltas, 55 hojas.
    Se agregan al catálogo base de Violines como libro PAP_V. */
 SONGS.push({"t": "Abrazame", "k": "abrazame", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [1], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Aca Entre Nos", "k": "aca entre nos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [2], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amar y Vivir", "k": "amar y vivir", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [3], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amarga Navidad", "k": "amarga navidad", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [4], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amo Esta Tierra", "k": "amo esta tierra", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [5], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amor de Cabaret", "k": "amor de cabaret", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [6], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Así Fue", "k": "asi fue", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [7], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Bajo el Cielo de Chihuahua", "k": "bajo el cielo de chihuahua", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [8, 9], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Bohemio de Afición", "k": "bohemio de aficion", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Partitura completa", "p": [10], "pm": [["Violines", "Partitura completa"]], "duda": false, "mp": ""}, {"t": "Bohemio de Afición", "k": "bohemio de aficion", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Parte F", "p": [11], "pm": [["Violines", "Parte F"]], "duda": false, "mp": ""}, {"t": "Cien Años", "k": "cien anos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [12], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Collar de Perlas", "k": "collar de perlas", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [13], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Despedida con Mariachi", "k": "despedida con mariachi", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [14], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Dolor", "k": "dolor", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [15], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "El Macho Panzón (La Situación)", "k": "el macho panzon la situacion", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [16], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "El Querreque", "k": "el querreque", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [17], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Entrega Total", "k": "entrega total", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [18], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Escándalo", "k": "escandalo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [19], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Escarcha", "k": "escarcha", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [20], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Esclavo y Amo", "k": "esclavo y amo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [21], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Florecitas Mexicanas", "k": "florecitas mexicanas", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [22], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Honor y Patria", "k": "honor y patria", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [23], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Huapango Torero", "k": "huapango torero", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [24], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Insensible", "k": "insensible", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [25], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Juárez", "k": "juarez", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [26, 27], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Lámpara Sin Luz", "k": "lampara sin luz", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [28], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Las Llaves de Mi Alma", "k": "las llaves de mi alma", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [29], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Las Trompetas del Diablo", "k": "las trompetas del diablo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [30], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Loco", "k": "loco", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [31], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Mi Mayor Anhelo", "k": "mi mayor anhelo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Partitura completa", "p": [32], "pm": [["Violines", "Partitura completa"]], "duda": false, "mp": ""}, {"t": "Mi Mayor Anhelo", "k": "mi mayor anhelo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Archivo suelto", "p": [33], "pm": [["Violines", "Archivo suelto"]], "duda": false, "mp": ""}, {"t": "Mi Niña Bonita", "k": "mi nina bonita", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [34], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Muñeco de Cuerda", "k": "muneco de cuerda", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [35], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Nieves de Enero", "k": "nieves de enero", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [36], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "No Hay Novedad", "k": "no hay novedad", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [37], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Palabra de Rey", "k": "palabra de rey", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [38], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Palabras Tristes", "k": "palabras tristes", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [39], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Parranda Larga", "k": "parranda larga", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [40], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Piel con Piel", "k": "piel con piel", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [41], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Porque No Fui Tu Amigo Nada Más", "k": "porque no fui tu amigo nada mas", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [42], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Que Sepan Todos", "k": "que sepan todos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Partitura completa", "p": [43], "pm": [["Violines", "Partitura completa"]], "duda": false, "mp": ""}, {"t": "Que Sepan Todos", "k": "que sepan todos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Parte de Violines", "p": [44], "pm": [["Violines", "Parte de Violines"]], "duda": false, "mp": ""}, {"t": "Serenata en el Tepeyac", "k": "serenata en el tepeyac", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [45, 46], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Si Volviera a Nacer", "k": "si volviera a nacer", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [47], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Vámonos", "k": "vamonos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Parte F · Parte G", "p": [48, 49], "pm": [["Violines", "Parte F"], ["Violines", "Parte G"]], "duda": false, "mp": ""}, {"t": "Veracruz", "k": "veracruz", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [50, 51], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Virgen de Mi Soledad", "k": "virgen de mi soledad", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [52], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Ya Me Voy Para Siempre", "k": "ya me voy para siempre", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violín 1 · Violín 2 · Violín 3", "p": [53, 54, 55], "pm": [["Violín 1", ""], ["Violín 2", ""], ["Violín 3", ""]], "duda": false, "mp": ""});
@@ -714,6 +750,7 @@ SONGS.forEach(function(s, i){
   s.nk = norm(s.k || "");
   s.na = [];
   s.letter = letterOf(s.t);
+  applyTitleOverride(s);
 });
 
 /* ---------- variantes por instrumento (Violines / Trompetas / Armonías) ----------
@@ -735,8 +772,8 @@ var VAR_BOOKS = { trompetas: [], armonias: [] };
 var VAR_SONGS = { trompetas: [], armonias: [] };
 var VAR_NEXT = { trompetas: 0, armonias: 0 };
 function hydrateVarSong(v, sd, i){
-  return { t: sd.t, k: "", b: sd.b, bl: sd.bl, d: "", p: sd.p, pm: null, mp: "", duda: !!sd.duda,
-    idx: VAR_IDX0[v] + i, nt: norm(sd.t), nd: "", nk: norm(sd.t), na: [], letter: letterOf(sd.t), _variant: v };
+  return applyTitleOverride({ t: sd.t, k: "", b: sd.b, bl: sd.bl, d: "", p: sd.p, pm: null, mp: "", duda: !!sd.duda,
+    idx: VAR_IDX0[v] + i, nt: norm(sd.t), nd: "", nk: norm(sd.t), na: [], letter: letterOf(sd.t), _variant: v });
 }
 function reindexVarSongs(v){
   VAR_SONGS[v].forEach(function(s, i){
@@ -904,13 +941,26 @@ repairTrompetasClean();
 var MISA_T_SONGS = SONGS.filter(function(s){ return s.b === "MISA_T"; });
 /* Libros que muestra el menú de Violines (solo los suyos). */
 var VIOLIN_BOOK_CODES = ["AD", "E", "L", "PZ", "MISA_V", "PAP_V", "LN_V", "JSV", "TB_V", "MTM_V", "DIOS_D_V", "ARROD_V", "MAS_SOL_V", "CHILAPA_V"];
-function activeSongs(){
-  if (currentVariant === "violines") return SONGS.filter(function(s){ return s.b !== "MISA_T"; });
-  if (currentVariant === "trompetas") return VAR_SONGS.trompetas.concat(MISA_T_SONGS);
+function variantSongs(v){
+  if (v === "violines") return SONGS.filter(function(s){ return s.b !== "MISA_T"; });
+  if (v === "trompetas") return VAR_SONGS.trompetas.concat(MISA_T_SONGS);
   return VAR_SONGS.armonias;
+}
+function activeSongs(){ return variantSongs(currentVariant); }
+/* Apartado «Partituras sin título»: solo las de la variante, ordenadas por
+   libro y hoja para irlas titulando en orden. */
+function untitledOrder(a, b){
+  var ab = norm(a.bl || ""), bb = norm(b.bl || "");
+  if (ab < bb) return -1;
+  if (ab > bb) return 1;
+  return ((a.p && a.p[0]) || 0) - ((b.p && b.p[0]) || 0);
+}
+function untitledSongs(v){
+  return variantSongs(v || currentVariant).filter(isUntitledSong).sort(untitledOrder);
 }
 function bookLabel(code){
   if (code === "__otros__") return "Otros";
+  if (code === "__sintitulo__") return "Partituras sin título";
   if (BOOK_LABELS[code]) return BOOK_LABELS[code];
   var found = "";
   VARIANT_IDS.forEach(function(v){
@@ -1095,6 +1145,8 @@ function bookChipDefs(v, books){
       defs.push({ code: code, label: BOOK_SHORT_LABELS[code] });
     });
     defs.push({ code: "__otros__", label: "Otros" });
+    var nSinV = untitledSongs(v).length;
+    if (nSinV) defs.push({ code: "__sintitulo__", label: "Sin título (" + nSinV + ")" });
     return defs;
   }
   if (v === "trompetas") defs.push({ code: "MISA_T", label: "Misa" });
@@ -1119,6 +1171,10 @@ function bookChipDefs(v, books){
   }
   /* Libros desconocidos/futuros: después de los conocidos, nunca se pierden. */
   unknown.forEach(function(d){ defs.push({ code: d.code, label: d.label }); });
+  /* «Sin título (n)» va al final, solo si la variante tiene alguna; cuando
+     todas tengan título, la pestaña desaparece sola. */
+  var nSin = untitledSongs(v).length;
+  if (nSin) defs.push({ code: "__sintitulo__", label: "Sin título (" + nSin + ")" });
   return defs;
 }
 function shortBookLabel(s){
@@ -1201,6 +1257,7 @@ function applyVariant(v){
 }
 function bookSongs(book){
   if (book === "__otros__") return activeSongs().filter(function(s){ return isOtrosSong(s); });
+  if (book === "__sintitulo__") return untitledSongs(currentVariant);
   return activeSongs().filter(function(s){ return s.b === book; });
 }
 function compareSongsAlpha(a, b){
@@ -1288,12 +1345,15 @@ function searchSongs(qRaw, letter, book){
       if (s.letter !== letter) continue;
     } else if (book === "__otros__"){
       if (!isOtrosSong(s)) continue;
+    } else if (book === "__sintitulo__"){
+      if (!isUntitledSong(s)) continue;
     } else if (book && s.b !== book) continue;
     if (!letter && typeof activeMisaPart !== "undefined" && activeMisaPart && s.mp !== activeMisaPart) continue;
     var sc = scoreSong(s, q);
     if (sc > 0) out.push({s:s, sc:sc});
   }
   if (q) out.sort(function(a,b){ return b.sc - a.sc || a.s.idx - b.s.idx; });
+  else if (book === "__sintitulo__" && !letter) out.sort(function(a,b){ return untitledOrder(a.s, b.s); });
   else if (alpha) out.sort(function(a,b){ return compareSongsAlpha(a.s, b.s); });
   else out.sort(function(a,b){ return a.s.idx - b.s.idx; });
   return out.map(function(x){ return x.s; });
@@ -1384,18 +1444,24 @@ function songRow(s, q, showLetter){
   var open = document.createElement("button");
   open.type = "button";
   open.className = "song-open";
+  var inUntitled = (typeof activeBook !== "undefined" && activeBook === "__sintitulo__");
   open.innerHTML =
     '<span class="song-main"><span class="song-title">' + highlight(s.t, q || "") +
     (isFavSong(s) ? '<span class="song-fav-star" title="Favorita">★</span>' : '') +
-    '<span class="song-book">' + esc(shortBookLabel(s)) + '</span>' +
-    (s.duda ? '<span class="song-duda">TÍTULO POR CONFIRMAR</span>' : '') +
-    '</span>' + (s.d ? '<span class="song-part" style="display:block">' + esc(s.d) + '</span>' : '') +
+    '<span class="song-book">' + esc(inUntitled ? (s.bl || shortBookLabel(s)) : shortBookLabel(s)) + '</span>' +
+    (s.duda && !inUntitled ? '<span class="song-duda">TÍTULO POR CONFIRMAR</span>' : '') +
+    '</span>' + (s.d && !inUntitled ? '<span class="song-part" style="display:block">' + esc(s.d) + '</span>' : '') +
     '</span><span class="song-page">' + pageLabel + '</span><span class="song-chev" aria-hidden="true">›</span>';
-  open.addEventListener("click", function(){ openSong(s, 0); });
+  open.addEventListener("click", function(){
+    openSong(s, 0);
+    /* En «Sin título», tocar una abre la hoja y de una vez el diálogo
+       para ponerle el título ahí mismo, viendo la partitura. */
+    if (inUntitled) openEditTitle({ song: s });
+  });
   var edit = document.createElement("button");
   edit.type = "button";
   edit.className = "song-edit";
-  edit.textContent = "Editar título";
+  edit.textContent = inUntitled ? "Poner título" : "Editar título";
   edit.setAttribute("aria-label", "Editar el título de «" + s.t + "»");
   edit.addEventListener("click", function(){ openEditTitle({ song: s }); });
   var slb = document.createElement("button");
@@ -1449,6 +1515,12 @@ function renderLetterChips(){
 }
 function renderIndex(){
   var q = searchInput.value;
+  /* Si ya no queda ninguna sin título, la pestaña no existe: la vista
+     regresa a Todos en vez de quedarse en un apartado vacío. */
+  if (activeBook === "__sintitulo__" && !untitledSongs(currentVariant).length){
+    activeBook = "";
+    renderBookChips();
+  }
   btnClear.classList.toggle("hidden", !q);
   /* Con texto de búsqueda, la letra no filtra: buscar en «Todos» busca en todos. */
   if (q && activeLetter){ activeLetter = ""; renderLetterChips(); }
@@ -1475,7 +1547,7 @@ function renderIndex(){
       listEl.appendChild(jump);
     }
   }
-  var addedMatches = (typeof ADDED_ENTRIES !== "undefined") ? addedSearch(q, activeLetter) : [];
+  var addedMatches = (typeof ADDED_ENTRIES !== "undefined" && activeBook !== "__sintitulo__") ? addedSearch(q, activeLetter) : [];
   if (favOnly) addedMatches = addedMatches.filter(function(e){ return isFavAdded(e); });
   if (favOnly) countEl.textContent = "Tus favoritas: " + (results.length + addedMatches.length) + " · abre una partitura y márcala desde el botón ••• de la esquina inferior";
   if (currentVariant !== "violines" && !activeSongs().length && !addedMatches.length){
@@ -1500,7 +1572,7 @@ function renderIndex(){
   }
   var lastLetter = null;
   results.forEach(function(s){
-    if (!q && s.letter !== lastLetter){
+    if (!q && activeBook !== "__sintitulo__" && s.letter !== lastLetter){
       lastLetter = s.letter;
       var h = document.createElement("div");
       h.className = "letterhead"; h.textContent = lastLetter;
@@ -1541,6 +1613,7 @@ function setIndexMenu(open){
 if (menuToggleBtn) menuToggleBtn.addEventListener("click", function(){ setIndexMenu(indexActionsEl.classList.contains("hidden")); });
 if (indexActionsEl) indexActionsEl.addEventListener("click", function(e){ if (e.target.closest("button")) setIndexMenu(false); });
 function selectBook(code){
+  if (code === "__sintitulo__" && !untitledSongs(currentVariant).length) code = "";
   activeBook = code;
   if (code !== "MISA_V" && code !== "MISA_T") activeMisaPart = "";
   activeLetter = "";
@@ -2157,27 +2230,31 @@ function addedRow(e, q){
   return row;
 }
 
-/* ---------- editar título (corrección en esta sesión) ---------- */
+/* ---------- editar título (se guarda en este equipo) ---------- */
 var etEl = document.getElementById("edittitle");
 var etInput = document.getElementById("et-input");
 var etTarget = null;
 function openEditTitle(target){
   etTarget = target;
-  etInput.value = target.song ? target.song.t : addedDisplayTitle(target.entry);
+  var current = target.song ? target.song.t : addedDisplayTitle(target.entry);
+  /* Sin título: el campo arranca vacío, listo para escribir el bueno. */
+  etInput.value = isUntitledTitle(current) ? "" : current;
+  etInput.placeholder = "Escribe el título de la canción";
   etEl.classList.remove("hidden");
   setTimeout(function(){ etInput.focus(); etInput.select(); }, 60);
 }
 function closeEditTitle(){ etEl.classList.add("hidden"); etTarget = null; }
-document.getElementById("btn-et-close").addEventListener("click", closeEditTitle);
-etEl.addEventListener("click", function(e){ if (e.target === etEl) closeEditTitle(); });
-document.getElementById("btn-et-save").addEventListener("click", function(){
+function saveEditTitle(){
   var val = etInput.value.trim();
   if (!val || !etTarget){ closeEditTitle(); return; }
   if (etTarget.song){
     var s = etTarget.song;
     s.t = val;
     s.nt = norm(val);
+    s.nk = norm(val);
     s.letter = letterOf(val);
+    if (!isUntitledTitle(val)) s.duda = false;
+    saveTitleOverride(s, val);
     if (s._variant) persistVariantCatalogs();
     if (!viewViewer.classList.contains("hidden") && cur.song === s) updateViewerBar();
   } else if (etTarget.entry){
@@ -2185,9 +2262,17 @@ document.getElementById("btn-et-save").addEventListener("click", function(){
     if (curAdded === etTarget.entry) updateAddedBar();
   }
   closeEditTitle();
+  /* La partitura titulada sale de «Sin título» y el contador baja; si era
+     la última, la pestaña desaparece y la vista regresa a Todos. */
+  if (activeBook === "__sintitulo__" && !untitledSongs(currentVariant).length) activeBook = "";
+  renderBookChips();
+  renderLetterChips();
   renderIndex();
-  if (!qsEl.classList.contains("hidden")) renderQS();
-});
+  if (typeof qsEl !== "undefined" && qsEl && !qsEl.classList.contains("hidden")) renderQS();
+}
+document.getElementById("btn-et-close").addEventListener("click", closeEditTitle);
+etEl.addEventListener("click", function(e){ if (e.target === etEl) closeEditTitle(); });
+document.getElementById("btn-et-save").addEventListener("click", saveEditTitle);
 etInput.addEventListener("keydown", function(e){
   if (e.key === "Enter"){ e.preventDefault(); document.getElementById("btn-et-save").click(); }
 });
@@ -3937,7 +4022,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v21";
+var APP_CACHE = "mg-app-ind-v22";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
@@ -3955,7 +4040,7 @@ function registerAppWorker(){
   }).catch(function(){ return null; });
 }
 registerAppWorker();
-/* Etiqueta de versión en la portada (sale de APP_CACHE: v21 en el
+/* Etiqueta de versión en la portada (sale de APP_CACHE: v22 en el
    paquete independiente) para verificar qué versión corre cada iPad. */
 (function(){
   var el = document.getElementById("app-version");
