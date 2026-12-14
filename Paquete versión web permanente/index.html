@@ -60,6 +60,7 @@
   .index-actions .receive-block{ flex:1 1 100%; align-items:center; }
   .receive-hint{ margin:0; text-align:center; font-size:13.5px; font-weight:300; line-height:1.45; color:var(--muted); }
   .cover-foot{ margin-top:auto; padding-top:30px; color:#6f695c; font-size:13px; font-weight:300; }
+  .cover-version{ color:#8a8271; font-size:12px; letter-spacing:.08em; }
   .cover-foot button{ color:var(--ink2); text-decoration:underline; text-underline-offset:3px; text-decoration-color:rgba(201,168,106,.4); min-height:36px; padding:0 6px; }
 
   /* ---------- ÍNDICE elegante ---------- */
@@ -98,7 +99,7 @@
   /* ---------- VISOR · pantalla completa, partitura al máximo ---------- */
   #view-viewer{ position:fixed; inset:0; background:#000; z-index:50; }
   .vstage{ position:absolute; inset:0; overflow:hidden; touch-action:none; background:#000; }
-  .vstage img{ position:absolute; left:50%; top:50%; max-width:none; user-select:none; -webkit-user-drag:none; transform-origin:center center; background:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.06); }
+  .vstage img{ position:absolute; left:50%; top:50%; max-width:none; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; -webkit-touch-callout:none; transform-origin:center center; background:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.06); }
   .vstage .loading{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:15px; font-weight:300; letter-spacing:.04em; }
   .chrome{ transition:opacity .35s ease; }
   #view-viewer.ui-hidden .chrome{ opacity:0; pointer-events:none; }
@@ -307,7 +308,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara.
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v21</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -1779,55 +1780,93 @@ function zoomBy(f){
 document.getElementById("btn-zoom-in").addEventListener("click", function(){ zoomBy(1.35); });
 document.getElementById("btn-zoom-out").addEventListener("click", function(){ zoomBy(1/1.35); });
 
-/* gestos: arrastrar, pellizcar, doble toque, deslizar para cambiar de hoja */
+/* gestos: arrastrar, pellizcar, doble toque, deslizar para cambiar de hoja
+   Corrección del deslizar (13 dic 2026, aprobada por Ivan): umbrales más
+   permisivos para gestos cortos/diagonales/rápidos con una mano, regreso
+   automático de la hoja si el gesto no pasa de página, y respaldo con
+   eventos touch para Safari viejos donde Pointer Events falle. */
 var pointers = new Map();
 var pinchStart = null, dragStart = null, lastTap = 0, moved = false, tapTimer = null;
-vStage.addEventListener("pointerdown", function(e){
-  if (e.target.closest("button")) return;
-  vStage.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+var lastPointerDownAt = 0;      /* para no duplicar gesto pointer+touch */
+var ignoredTouches = new Set(); /* toques que ya atiende Pointer Events */
+function viewerFitScale(){
+  var r = vStage.getBoundingClientRect();
+  var iw = vImg.naturalWidth || 1150, ih = vImg.naturalHeight || 1540;
+  var rotated = (zoom.rot % 180 !== 0);
+  return Math.min(r.width/(rotated?ih:iw), r.height/(rotated?iw:ih));
+}
+function viewerZoomedIn(){ return zoom.scale > viewerFitScale() * 1.05; }
+/* ¿El gesto pasa de hoja? Devuelve 1 (siguiente), -1 (anterior) o 0.
+   A ajuste de pantalla: recorrido > 35 px con predominio horizontal
+   (|dx| > |dy|·1.1), o gesto rápido tipo «flick» de al menos 20 px a
+   0.35 px/ms o más (350 px/s) en máximo 300 ms. Más de 1200 ms es un
+   arrastre lento, no un deslizar. Con la hoja ampliada se conservan los
+   umbrales claros de antes (> 50 px y |dx| > |dy|·1.4, sin atajo por
+   velocidad) para que arrastrar siga moviendo la hoja. */
+function swipeDirection(dx, dy, dt, zoomed){
+  if (dt > 1200) return 0;
+  var adx = Math.abs(dx), ady = Math.abs(dy);
+  if (zoomed){
+    return (adx > 50 && adx > ady * 1.4) ? (dx < 0 ? 1 : -1) : 0;
+  }
+  if (adx <= ady * 1.1) return 0;
+  if (adx > 35) return dx < 0 ? 1 : -1;
+  if (adx >= 20 && dt > 0 && dt <= 300 && adx / dt >= 0.35) return dx < 0 ? 1 : -1;
+  return 0;
+}
+/* Si el gesto no pasó de hoja y la hoja está a ajuste de pantalla, la
+   hoja regresa sola a su sitio (antes quedaba desplazada). Ampliada no:
+   ahí el arrastre es para moverse por la hoja y se queda donde va. */
+function snapBackIfFit(){
+  if (viewerZoomedIn()) return false;
+  if (!zoom.tx && !zoom.ty) return true;
+  vImg.style.transition = "transform .22s ease";
+  zoom.tx = 0; zoom.ty = 0;
+  applyZoom();
+  setTimeout(function(){ vImg.style.transition = ""; }, 260);
+  return true;
+}
+function beginGesture(id, x, y){
+  pointers.set(id, {x:x, y:y});
   moved = false;
   if (pointers.size === 1){
-    dragStart = {x:e.clientX, y:e.clientY, tx:zoom.tx, ty:zoom.ty, t:Date.now()};
+    dragStart = {x:x, y:y, tx:zoom.tx, ty:zoom.ty, t:Date.now()};
   } else if (pointers.size === 2){
     var pts = Array.from(pointers.values());
     pinchStart = { d: Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y), scale: zoom.scale };
     dragStart = null;
   }
-});
-vStage.addEventListener("pointermove", function(e){
-  if (!pointers.has(e.pointerId)) return;
-  pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+}
+function moveGesture(id, x, y){
+  if (!pointers.has(id)) return;
+  pointers.set(id, {x:x, y:y});
   if (pointers.size === 2 && pinchStart){
     var pts = Array.from(pointers.values());
     var d = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
-    var r = vStage.getBoundingClientRect();
-    var iw = vImg.naturalWidth || 1150, ih = vImg.naturalHeight || 1540;
-    var fit = Math.min(r.width/iw, r.height/ih);
+    var fit = viewerFitScale();
     zoom.scale = Math.max(fit*0.5, Math.min(fit*6, pinchStart.scale * d / Math.max(30, pinchStart.d)));
     moved = true;
     applyZoom();
   } else if (pointers.size === 1 && dragStart){
-    var dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+    var dx = x - dragStart.x, dy = y - dragStart.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
     zoom.tx = dragStart.tx + dx;
     zoom.ty = dragStart.ty + dy;
     applyZoom();
   }
-});
-function endPointer(e){
+}
+function endGesture(id, x, y, cancelled){
   var wasDrag = dragStart;
-  pointers.delete(e.pointerId);
+  pointers.delete(id);
   if (pointers.size < 2) pinchStart = null;
   if (pointers.size === 0){
-    if (wasDrag && !moved){
+    if (cancelled){
+      if (wasDrag && moved) snapBackIfFit();
+    } else if (wasDrag && !moved){
       var now = Date.now();
       if (now - lastTap < 320){
         clearTimeout(tapTimer);
-        var r = vStage.getBoundingClientRect();
-        var iw = vImg.naturalWidth || 1150, ih = vImg.naturalHeight || 1540;
-        var rotated = (zoom.rot % 180 !== 0);
-        var fit = Math.min(r.width/(rotated?ih:iw), r.height/(rotated?iw:ih));
+        var fit = viewerFitScale();
         if (zoom.scale > fit * 1.05){ zoom.scale = fit; zoom.tx = 0; zoom.ty = 0; }
         else { zoom.scale = fit * 2.2; }
         applyZoom();
@@ -1837,34 +1876,78 @@ function endPointer(e){
            pantalla (y la hoja no está ampliada), pasa de hoja. Se espera
            un instante por si es el primer toque de un doble toque. */
         lastTap = now;
-        var tapX = e.clientX;
+        var tapX = x;
         clearTimeout(tapTimer);
         tapTimer = setTimeout(function(){
           lastTap = 0;
+          if (viewerZoomedIn()) return;
           var rT = vStage.getBoundingClientRect();
-          var iwT = vImg.naturalWidth || 1150, ihT = vImg.naturalHeight || 1540;
-          var rotT = (zoom.rot % 180 !== 0);
-          var fitT = Math.min(rT.width/(rotT?ihT:iwT), rT.height/(rotT?iwT:ihT));
-          if (zoom.scale > fitT * 1.05) return;
           var fx = (tapX - rT.left) / Math.max(1, rT.width);
           if (fx < 0.3) stepViewer(-1);
           else if (fx > 0.7) stepViewer(1);
         }, 330);
       }
-    } else if (wasDrag && moved && Date.now() - wasDrag.t <= 1200){
-      /* Deslizar para cambiar de hoja: gesto más permisivo y válido también
-         con la hoja ampliada; al cargar la hoja nueva, fitZoom la deja a
-         ajuste de pantalla. */
-      var dx = e.clientX - wasDrag.x, dy = e.clientY - wasDrag.y;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4){
-        stepViewer(dx < 0 ? 1 : -1);
+    } else if (wasDrag && moved){
+      /* Deslizar para cambiar de hoja, también con la hoja ampliada si el
+         gesto es claro; al cargar la hoja nueva, fitZoom la deja a ajuste
+         de pantalla. Si no pasa (o no hay hoja/canción siguiente), la
+         hoja regresa a su sitio cuando está a ajuste de pantalla. */
+      var dx = x - wasDrag.x, dy = y - wasDrag.y;
+      var dir = swipeDirection(dx, dy, Date.now() - wasDrag.t, viewerZoomedIn());
+      if (dir){
+        var beforeTx = zoom.tx, beforeTy = zoom.ty;
+        stepViewer(dir);
+        if (zoom.tx === beforeTx && zoom.ty === beforeTy) snapBackIfFit();
+      } else {
+        snapBackIfFit();
       }
     }
     dragStart = null;
   }
 }
-vStage.addEventListener("pointerup", endPointer);
-vStage.addEventListener("pointercancel", endPointer);
+vStage.addEventListener("pointerdown", function(e){
+  if (e.target.closest("button")) return;
+  lastPointerDownAt = Date.now();
+  try{ vStage.setPointerCapture(e.pointerId); }catch(err){}
+  beginGesture(e.pointerId, e.clientX, e.clientY);
+});
+vStage.addEventListener("pointermove", function(e){
+  moveGesture(e.pointerId, e.clientX, e.clientY);
+});
+vStage.addEventListener("pointerup", function(e){ endGesture(e.pointerId, e.clientX, e.clientY, false); });
+vStage.addEventListener("pointercancel", function(e){ endGesture(e.pointerId, e.clientX, e.clientY, true); });
+/* Respaldo touch: solo actúa si Pointer Events no atendió el gesto. En
+   equipos con ambos, pointerdown llega antes que touchstart y el toque
+   se marca ignorado, así nunca hay doble paso de hoja. */
+vStage.addEventListener("touchstart", function(e){
+  if (e.target.closest("button")) return;
+  var pointerActive = pointers.size > 0 || (Date.now() - lastPointerDownAt < 700);
+  for (var i = 0; i < e.changedTouches.length; i++){
+    var t = e.changedTouches[i];
+    if (pointerActive){ ignoredTouches.add(t.identifier); continue; }
+    beginGesture("t" + t.identifier, t.clientX, t.clientY);
+  }
+  if (!pointerActive && e.cancelable) e.preventDefault();
+}, {passive:false});
+vStage.addEventListener("touchmove", function(e){
+  var handled = false;
+  for (var i = 0; i < e.changedTouches.length; i++){
+    var t = e.changedTouches[i];
+    if (ignoredTouches.has(t.identifier)) continue;
+    moveGesture("t" + t.identifier, t.clientX, t.clientY);
+    handled = true;
+  }
+  if (handled && e.cancelable) e.preventDefault();
+}, {passive:false});
+function endTouch(e, cancelled){
+  for (var i = 0; i < e.changedTouches.length; i++){
+    var t = e.changedTouches[i];
+    if (ignoredTouches.has(t.identifier)){ ignoredTouches.delete(t.identifier); continue; }
+    endGesture("t" + t.identifier, t.clientX, t.clientY, cancelled);
+  }
+}
+vStage.addEventListener("touchend", function(e){ endTouch(e, false); });
+vStage.addEventListener("touchcancel", function(e){ endTouch(e, true); });
 vStage.addEventListener("wheel", function(e){
   e.preventDefault();
   zoomBy(e.deltaY < 0 ? 1.12 : 1/1.12);
@@ -3854,7 +3937,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v20";
+var APP_CACHE = "mg-app-ind-v21";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
@@ -3862,9 +3945,23 @@ var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.
    forme desde la primera visita con conexión. */
 function registerAppWorker(){
   if (!("serviceWorker" in navigator)) return Promise.resolve(null);
-  return navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function(){ return null; });
+  return navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function(reg){
+    /* Al abrir con internet, revisar si hay versión nueva de la app para
+       que ningún iPad se quede atrasado sin saberlo. Solo actualiza el
+       código (caché de la página); los libros guardados en IndexedDB y
+       demás datos no se tocan. */
+    if (navigator.onLine && reg && reg.update) reg.update().catch(function(){});
+    return reg;
+  }).catch(function(){ return null; });
 }
 registerAppWorker();
+/* Etiqueta de versión en la portada (sale de APP_CACHE: v21 en el
+   paquete independiente) para verificar qué versión corre cada iPad. */
+(function(){
+  var el = document.getElementById("app-version");
+  var m = /-v(\d+)$/.exec(APP_CACHE);
+  if (el && m) el.textContent = "v" + m[1];
+})();
 /* Pedirle al navegador que NO borre lo guardado de esta app (caché de la
    página + PDF en IndexedDB) cuando falte espacio. */
 function requestPersistentStorage(){
