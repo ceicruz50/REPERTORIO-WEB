@@ -260,6 +260,20 @@
   .sl-play{ background:var(--ink); color:#111; border-color:var(--ink); font-weight:600; }
   .song-setlist{ white-space:nowrap; }
   @media (max-width:560px){ .letterhead{ top:254px; } #view-index.misa-on .letterhead{ top:306px; } .vtitle h2{ font-size:17px; } .cover-photo{ height:min(40dvh,420px); } }
+  /* ---------- EDITOR y DICCIONARIO DE ACORDES ---------- */
+  #editor, #chords{ position:fixed; inset:0; z-index:94; background:rgba(0,0,0,.82); backdrop-filter:blur(6px); display:flex; align-items:flex-start; justify-content:center; padding:calc(14px + var(--sat)) 12px 12px; overflow-y:auto; }
+  .ed-row{ display:flex; align-items:center; gap:8px; padding:11px 2px; border-bottom:1px solid rgba(255,255,255,.07); }
+  .ed-row.is-hidden-song{ opacity:.55; }
+  .ed-row.is-hidden-song .sl-row-title{ text-decoration:line-through; }
+  .ed-state{ font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--gold-hi); }
+  .chord-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; }
+  .chord-card{ border:1px solid var(--line); border-radius:14px; padding:10px 6px 8px; background:rgba(255,255,255,.02); color:var(--ink); text-align:center; }
+  .chord-card:active{ background:rgba(201,168,106,.12); }
+  .chord-name{ font-family:"Cormorant Garamond",serif; font-size:21px; font-weight:700; color:var(--gold-hi); line-height:1.1; }
+  .chord-es{ font-size:11.5px; color:var(--muted); margin-bottom:4px; }
+  .chord-detail{ border:1px solid var(--line2); border-radius:16px; padding:16px; text-align:center; background:rgba(201,168,106,.05); }
+  .chord-detail .chord-name{ font-size:34px; }
+  .chord-frets{ color:var(--ink2); font-size:14px; margin-top:6px; letter-spacing:.06em; }
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
 </head>
@@ -359,6 +373,8 @@
       <button class="btn-add-mini" id="btn-local-index" type="button">Libros sin internet</button>
       <button class="btn-add-mini hidden" id="btn-variantbooks-index" type="button">Elegir los libros de esta variante</button>
       <button class="btn-add-mini" id="btn-setlists-index" type="button">Setlists</button>
+      <button class="btn-add-mini hidden" id="btn-chords-index" type="button">Diccionario de acordes</button>
+      <button class="btn-add-mini" id="btn-editor-index" type="button">Editor</button>
     </div>
   </div>
   <div class="listwrap" id="song-list"></div>
@@ -414,7 +430,7 @@
     </button>
     <button type="button" id="menu-delete" class="danger" role="menuitem">
       <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></svg></span>
-      <span class="sm-tx">Eliminar esta partitura<small>Se quita del índice en esta sesión</small></span>
+      <span class="sm-tx">Eliminar esta partitura<small>Sale del repertorio de este equipo</small></span>
     </button>
   </div>
   <input class="hidden" type="file" id="replace-file" accept="application/pdf,.pdf,image/*" />
@@ -459,7 +475,7 @@
     <div class="ab-head"><h2>Eliminar partitura</h2><button class="btn-back" id="btn-cd-close" type="button" aria-label="Cancelar">✕</button></div>
     <div class="ab-body">
       <p class="ab-chosen" id="cd-text">¿Eliminar esta partitura del índice?</p>
-      <p class="ab-scope">Se quita del índice y de favoritos mientras la app esté abierta. El libro original en PDF no se toca.</p>
+      <p class="ab-scope">Sale del repertorio de este equipo y de favoritos. El libro original en PDF no se toca.</p>
       <div class="cd-actions">
         <button class="cd-cancel" id="btn-cd-cancel" type="button">Cancelar</button>
         <button class="ab-go cd-delete" id="btn-cd-delete" type="button">Eliminar</button>
@@ -499,6 +515,37 @@
       <div class="ab-status" id="ldb-status" role="status"></div>
       <p class="ab-scope">Los PDF quedan guardados dentro del navegador de este equipo, en su almacenamiento local persistente: no se suben a ningún servidor ni pasan por ninguna cuenta. Si hay internet, la app sigue funcionando en línea como antes; si no hay, abre las hojas desde estos PDF guardados y la app misma desde la copia guardada con el botón «Guardar la app en este equipo», entrando desde el icono de la pantalla de inicio. Si cambias de navegador o borras los datos del navegador, vuelve a elegir los PDF aquí y a guardar la app.</p>
       <button class="ab-go" id="btn-ldb-done" type="button">Listo, seguir usando la app</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ EDITOR DEL REPERTORIO ============ -->
+<div id="editor" class="hidden" role="dialog" aria-modal="true" aria-label="Editor del repertorio">
+  <div class="ab-panel">
+    <div class="ab-head"><h2 id="ed-title">Editor</h2><button class="btn-back" id="btn-ed-close" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="ab-body">
+      <p class="ab-chosen">Revisa el repertorio de esta variante en este equipo. <b>Ocultar</b>: deja de salir en Todos, pestañas, letras y búsqueda, y aquí la puedes volver a mostrar. <b>Eliminar</b>: sale del repertorio de este iPad (el PDF del libro no se toca).</p>
+      <label>Buscar en el repertorio
+        <input type="text" id="ed-search" placeholder="Escribe un título…" autocomplete="off" />
+      </label>
+      <div class="ab-status" id="ed-count" role="status"></div>
+      <div id="ed-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DICCIONARIO DE ACORDES (solo Armonías) ============ -->
+<div id="chords" class="hidden" role="dialog" aria-modal="true" aria-label="Diccionario de acordes de vihuela">
+  <div class="ab-panel">
+    <div class="ab-head"><h2>Diccionario de acordes</h2><button class="btn-back" id="btn-ch-close" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="ab-body">
+      <p class="ab-chosen">Acordes básicos de vihuela (cuerdas La–Re–Sol–Si–Mi), guardados en la app: funcionan sin internet. Busca en español o en inglés: «Re mayor», «D», «A7», «Sol menor», «Gm».</p>
+      <label>Buscar acorde
+        <input type="text" id="ch-search" placeholder="Ej. Re mayor, A7, Sol menor…" autocomplete="off" />
+      </label>
+      <div id="ch-detail"></div>
+      <div class="ab-status" id="ch-count" role="status"></div>
+      <div class="chord-grid" id="ch-grid"></div>
     </div>
   </div>
 </div>
@@ -720,6 +767,22 @@ function saveTitleOverride(s, val){
   TITLE_OVERRIDES[titleOverrideKey(songVariantOf(s), s)] = val;
   lsSet("mg_title_overrides_v1", TITLE_OVERRIDES);
 }
+/* Editor del repertorio: ocultar/eliminar por equipo y por variante.
+   Se guarda en localStorage con la misma clave estable que los títulos
+   corregidos (variante + libro + hojas); el PDF nunca se toca. */
+var EDITOR_STATE = {};
+try{ EDITOR_STATE = lsGet("mg_editor_v1", {}) || {}; }catch(e){}
+function editorKey(s){ return titleOverrideKey(songVariantOf(s), s); }
+function editorStateOf(s){ return EDITOR_STATE[editorKey(s)] || ""; }
+function isEditorHidden(s){ return editorStateOf(s) === "hidden"; }
+function isEditorDeleted(s){ return editorStateOf(s) === "deleted"; }
+function isSongVisible(s){ return !isEditorHidden(s) && !isEditorDeleted(s); }
+function setEditorState(s, state){
+  var k = editorKey(s);
+  if (state) EDITOR_STATE[k] = state; else delete EDITOR_STATE[k];
+  lsSet("mg_editor_v1", EDITOR_STATE);
+}
+function visibleSongs(v){ return variantSongs(v).filter(isSongVisible); }
 /* Papeles Actualizados (Violines): 48 canciones sueltas, 55 hojas.
    Se agregan al catálogo base de Violines como libro PAP_V. */
 SONGS.push({"t": "Abrazame", "k": "abrazame", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [1], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Aca Entre Nos", "k": "aca entre nos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [2], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amar y Vivir", "k": "amar y vivir", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [3], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amarga Navidad", "k": "amarga navidad", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [4], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amo Esta Tierra", "k": "amo esta tierra", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [5], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Amor de Cabaret", "k": "amor de cabaret", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [6], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Así Fue", "k": "asi fue", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [7], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Bajo el Cielo de Chihuahua", "k": "bajo el cielo de chihuahua", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [8, 9], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Bohemio de Afición", "k": "bohemio de aficion", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Partitura completa", "p": [10], "pm": [["Violines", "Partitura completa"]], "duda": false, "mp": ""}, {"t": "Bohemio de Afición", "k": "bohemio de aficion", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Parte F", "p": [11], "pm": [["Violines", "Parte F"]], "duda": false, "mp": ""}, {"t": "Cien Años", "k": "cien anos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [12], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Collar de Perlas", "k": "collar de perlas", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [13], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Despedida con Mariachi", "k": "despedida con mariachi", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [14], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Dolor", "k": "dolor", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [15], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "El Macho Panzón (La Situación)", "k": "el macho panzon la situacion", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [16], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "El Querreque", "k": "el querreque", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [17], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Entrega Total", "k": "entrega total", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [18], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Escándalo", "k": "escandalo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [19], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Escarcha", "k": "escarcha", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [20], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Esclavo y Amo", "k": "esclavo y amo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [21], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Florecitas Mexicanas", "k": "florecitas mexicanas", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [22], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Honor y Patria", "k": "honor y patria", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [23], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Huapango Torero", "k": "huapango torero", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [24], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Insensible", "k": "insensible", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [25], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Juárez", "k": "juarez", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [26, 27], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Lámpara Sin Luz", "k": "lampara sin luz", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [28], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Las Llaves de Mi Alma", "k": "las llaves de mi alma", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [29], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Las Trompetas del Diablo", "k": "las trompetas del diablo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [30], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Loco", "k": "loco", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [31], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Mi Mayor Anhelo", "k": "mi mayor anhelo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Partitura completa", "p": [32], "pm": [["Violines", "Partitura completa"]], "duda": false, "mp": ""}, {"t": "Mi Mayor Anhelo", "k": "mi mayor anhelo", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Archivo suelto", "p": [33], "pm": [["Violines", "Archivo suelto"]], "duda": false, "mp": ""}, {"t": "Mi Niña Bonita", "k": "mi nina bonita", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [34], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Muñeco de Cuerda", "k": "muneco de cuerda", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [35], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Nieves de Enero", "k": "nieves de enero", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [36], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "No Hay Novedad", "k": "no hay novedad", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [37], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Palabra de Rey", "k": "palabra de rey", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [38], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Palabras Tristes", "k": "palabras tristes", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [39], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Parranda Larga", "k": "parranda larga", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [40], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Piel con Piel", "k": "piel con piel", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [41], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Porque No Fui Tu Amigo Nada Más", "k": "porque no fui tu amigo nada mas", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [42], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Que Sepan Todos", "k": "que sepan todos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Partitura completa", "p": [43], "pm": [["Violines", "Partitura completa"]], "duda": false, "mp": ""}, {"t": "Que Sepan Todos", "k": "que sepan todos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Parte de Violines", "p": [44], "pm": [["Violines", "Parte de Violines"]], "duda": false, "mp": ""}, {"t": "Serenata en el Tepeyac", "k": "serenata en el tepeyac", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [45, 46], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Si Volviera a Nacer", "k": "si volviera a nacer", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [47], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Vámonos", "k": "vamonos", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · Parte F · Parte G", "p": [48, 49], "pm": [["Violines", "Parte F"], ["Violines", "Parte G"]], "duda": false, "mp": ""}, {"t": "Veracruz", "k": "veracruz", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines · continuación", "p": [50, 51], "pm": [["Violines", ""], ["Violines", "continuación"]], "duda": false, "mp": ""}, {"t": "Virgen de Mi Soledad", "k": "virgen de mi soledad", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violines", "p": [52], "pm": [["Violines", ""]], "duda": false, "mp": ""}, {"t": "Ya Me Voy Para Siempre", "k": "ya me voy para siempre", "b": "PAP_V", "bl": "Papeles Actualizados (Violines)", "d": "Violín 1 · Violín 2 · Violín 3", "p": [53, 54, 55], "pm": [["Violín 1", ""], ["Violín 2", ""], ["Violín 3", ""]], "duda": false, "mp": ""});
@@ -946,7 +1009,7 @@ function variantSongs(v){
   if (v === "trompetas") return VAR_SONGS.trompetas.concat(MISA_T_SONGS);
   return VAR_SONGS.armonias;
 }
-function activeSongs(){ return variantSongs(currentVariant); }
+function activeSongs(){ return visibleSongs(currentVariant); }
 /* Apartado «Partituras sin título»: solo las de la variante, ordenadas por
    libro y hoja para irlas titulando en orden. */
 function untitledOrder(a, b){
@@ -956,7 +1019,7 @@ function untitledOrder(a, b){
   return ((a.p && a.p[0]) || 0) - ((b.p && b.p[0]) || 0);
 }
 function untitledSongs(v){
-  return variantSongs(v || currentVariant).filter(isUntitledSong).sort(untitledOrder);
+  return visibleSongs(v || currentVariant).filter(isUntitledSong).sort(untitledOrder);
 }
 function bookLabel(code){
   if (code === "__otros__") return "Otros";
@@ -1173,6 +1236,8 @@ function bookChipDefs(v, books){
   }
   /* Libros desconocidos/futuros: después de los conocidos, nunca se pierden. */
   unknown.forEach(function(d){ defs.push({ code: d.code, label: d.label }); });
+  /* Diccionario de acordes: solo en Armonías, después de Otros/extras. */
+  if (v === "armonias") defs.push({ code: "__acordes__", label: "Diccionario de acordes" });
   /* «Sin título (n)» va al final, solo si la variante tiene alguna; cuando
      todas tengan título, la pestaña desaparece sola. */
   var nSin = untitledSongs(v).length;
@@ -1226,11 +1291,11 @@ function applyVariant(v){
   document.getElementById("cover-range").textContent = V.label;
   var nSongs, nPages, nBooks;
   if (v === "violines"){
-    nSongs = SONGS.filter(function(s){ return s.b !== "MISA_T"; }).length;
+    nSongs = visibleSongs(v).length;
     nPages = TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + (BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.MTM_V || 0) + (BOOK_PAGES.DIOS_D_V || 0) + (BOOK_PAGES.ARROD_V || 0) + (BOOK_PAGES.MAS_SOL_V || 0) + (BOOK_PAGES.CHILAPA_V || 0) + (BOOK_PAGES.ON_V || 0);
     nBooks = VIOLIN_BOOK_CODES.length;
   } else {
-    nSongs = VAR_SONGS[v].length + (v === "trompetas" ? MISA_T_SONGS.length : 0);
+    nSongs = visibleSongs(v).length;
     nPages = VAR_BOOKS[v].reduce(function(a, b){ return a + (b.pages || 0); }, 0) + (v === "trompetas" ? (BOOK_PAGES.MISA_T || 0) : 0);
     nBooks = VAR_BOOKS[v].length + (v === "trompetas" ? 1 : 0);
   }
@@ -1247,6 +1312,8 @@ function applyVariant(v){
   ["btn-variantbooks-cover", "btn-variantbooks-index"].forEach(function(id){
     var el = document.getElementById(id); if (el) el.classList.toggle("hidden", isV);
   });
+  var chBtn = document.getElementById("btn-chords-index");
+  if (chBtn) chBtn.classList.toggle("hidden", v !== "armonias");
   activeBook = ""; activeLetter = ""; activeMisaPart = "";
   if (typeof indexScrollY !== "undefined") indexScrollY = 0;
   syncVariantPickers();
@@ -1615,6 +1682,7 @@ function setIndexMenu(open){
 if (menuToggleBtn) menuToggleBtn.addEventListener("click", function(){ setIndexMenu(indexActionsEl.classList.contains("hidden")); });
 if (indexActionsEl) indexActionsEl.addEventListener("click", function(e){ if (e.target.closest("button")) setIndexMenu(false); });
 function selectBook(code){
+  if (code === "__acordes__"){ openChords(); return; }
   if (code === "__sintitulo__" && !untitledSongs(currentVariant).length) code = "";
   activeBook = code;
   if (code !== "MISA_V" && code !== "MISA_T") activeMisaPart = "";
@@ -3032,7 +3100,7 @@ document.getElementById("btn-cd-delete").addEventListener("click", function(){
   if (!s) return;
   delete FAVORITES[favKeySong(s)];
   delete REPLACEMENTS[s.idx];
-  var si = SONGS.indexOf(s); if (si !== -1) SONGS.splice(si, 1);
+  setEditorState(s, "deleted");
   cur.song = null;
   document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
   renderLetterChips();
@@ -3643,6 +3711,237 @@ function processVariantFiles(fileList){
 }
 
 
+
+/* =====================================================================
+   EDITOR DEL REPERTORIO + DICCIONARIO DE ACORDES (aprobados 16 dic 2026)
+   ===================================================================== */
+function refreshAfterEditorChange(){
+  renderBookChips();
+  renderLetterChips();
+  if (typeof viewIndex !== "undefined" && viewIndex && !viewIndex.classList.contains("hidden")) renderIndex();
+  var st = document.getElementById("stat-songs");
+  if (st) st.textContent = activeSongs().length + " canciones";
+}
+function openEditor(){
+  document.getElementById("ed-title").textContent = "Editor · " + VARIANTS[currentVariant].label;
+  renderEditor();
+  document.getElementById("editor").classList.remove("hidden");
+}
+function closeEditor(){ document.getElementById("editor").classList.add("hidden"); }
+function editorMatches(s, q){
+  if (!q) return true;
+  return scoreSong(s, norm(q)) > 0;
+}
+function renderEditor(){
+  var wrap = document.getElementById("ed-list");
+  var q = document.getElementById("ed-search").value || "";
+  var all = variantSongs(currentVariant).slice().sort(compareSongsAlpha);
+  var hidden = all.filter(isEditorHidden).length;
+  var deleted = all.filter(isEditorDeleted).length;
+  document.getElementById("ed-count").textContent =
+    all.length + " partituras en " + VARIANTS[currentVariant].label +
+    " · " + (all.length - hidden - deleted) + " visibles · " + hidden + " ocultas · " + deleted + " eliminadas";
+  wrap.innerHTML = "";
+  var shown = all.filter(function(s){ return editorMatches(s, q); });
+  if (!shown.length){
+    var em = document.createElement("div");
+    em.className = "empty";
+    em.innerHTML = "<b>Sin resultados</b>Prueba con menos letras o sin acentos.";
+    wrap.appendChild(em);
+    return;
+  }
+  shown.forEach(function(s){
+    var state = editorStateOf(s);
+    var row = document.createElement("div");
+    row.className = "ed-row" + (state === "hidden" ? " is-hidden-song" : "");
+    var main = document.createElement("div");
+    main.className = "sl-row-main";
+    main.innerHTML = '<div class="sl-row-title">' + esc(s.t) + '</div>' +
+      '<div class="sl-row-sub">' + esc(s.bl || shortBookLabel(s)) + " · pág. " + ((s.p && s.p[0]) || "") +
+      (state === "hidden" ? ' · <span class="ed-state">Oculta</span>' : "") +
+      (state === "deleted" ? ' · <span class="ed-state">Eliminada</span>' : "") + "</div>";
+    row.appendChild(main);
+    if (state === "deleted"){
+      var restore = document.createElement("button");
+      restore.type = "button"; restore.className = "sl-mini"; restore.textContent = "Restaurar";
+      restore.setAttribute("aria-label", "Restaurar «" + s.t + "» en el repertorio");
+      restore.addEventListener("click", function(){
+        setEditorState(s, ""); renderEditor(); refreshAfterEditorChange();
+        showToast("«" + s.t + "» volvió al repertorio");
+      });
+      row.appendChild(restore);
+    } else if (state === "hidden"){
+      var showBtn = document.createElement("button");
+      showBtn.type = "button"; showBtn.className = "sl-mini"; showBtn.textContent = "Mostrar";
+      showBtn.setAttribute("aria-label", "Mostrar «" + s.t + "» en el repertorio");
+      showBtn.addEventListener("click", function(){
+        setEditorState(s, ""); renderEditor(); refreshAfterEditorChange();
+        showToast("«" + s.t + "» se vuelve a mostrar");
+      });
+      row.appendChild(showBtn);
+    } else {
+      var hideBtn = document.createElement("button");
+      hideBtn.type = "button"; hideBtn.className = "sl-mini"; hideBtn.textContent = "Ocultar";
+      hideBtn.setAttribute("aria-label", "Ocultar «" + s.t + "» del repertorio");
+      hideBtn.addEventListener("click", function(){
+        setEditorState(s, "hidden"); renderEditor(); refreshAfterEditorChange();
+        showToast("«" + s.t + "» quedó oculta");
+      });
+      row.appendChild(hideBtn);
+    }
+    if (state !== "deleted"){
+      var delBtn = document.createElement("button");
+      delBtn.type = "button"; delBtn.className = "sl-mini"; delBtn.textContent = "Eliminar";
+      delBtn.setAttribute("aria-label", "Eliminar «" + s.t + "» del repertorio de este equipo");
+      delBtn.addEventListener("click", function(){
+        if (delBtn.getAttribute("data-confirm") !== "1"){
+          delBtn.setAttribute("data-confirm", "1");
+          delBtn.textContent = "¿Seguro?";
+          setTimeout(function(){ delBtn.removeAttribute("data-confirm"); delBtn.textContent = "Eliminar"; }, 4000);
+          return;
+        }
+        setEditorState(s, "deleted"); renderEditor(); refreshAfterEditorChange();
+        showToast("«" + s.t + "» salió del repertorio de este equipo");
+      });
+      row.appendChild(delBtn);
+    }
+    wrap.appendChild(row);
+  });
+}
+document.getElementById("btn-editor-index").addEventListener("click", openEditor);
+document.getElementById("btn-ed-close").addEventListener("click", closeEditor);
+document.getElementById("editor").addEventListener("click", function(e){ if (e.target === this) closeEditor(); });
+var edSearchTimer = null;
+document.getElementById("ed-search").addEventListener("input", function(){
+  clearTimeout(edSearchTimer);
+  edSearchTimer = setTimeout(renderEditor, 80);
+});
+
+/* ---------- Diccionario de acordes de vihuela (solo Armonías) ----------
+   120 acordes básicos (12 raíces x 10 tipos) de la tabla «Acordes
+   Básicos 1 y 2» que dio Ivan, cruzada con «Acordes para vihuela» de
+   Noé «El Zombie». Diagramas redibujados desde los trastes por cuerda
+   (La-Re-Sol-Si-Mi): "x" = no se toca, 0 = al aire. Sin imágenes ni
+   marca de agua; todo vive en la app y funciona sin internet. */
+var CHORD_ROOTS_ES = { C:"Do", Db:"Re♭", D:"Re", Eb:"Mi♭", E:"Mi", F:"Fa", "F#":"Fa♯", G:"Sol", Ab:"La♭", A:"La", Bb:"Si♭", B:"Si" };
+var CHORD_TYPES = [
+  { suf:"", es:"mayor", en:"major" },
+  { suf:"7", es:"7", en:"7" },
+  { suf:"m", es:"menor", en:"minor" },
+  { suf:"m7", es:"menor 7", en:"minor 7" },
+  { suf:"dim7", es:"disminuido 7", en:"diminished 7" },
+  { suf:"m7b5", es:"menor 7 bemol 5", en:"half diminished" },
+  { suf:"aug", es:"aumentado", en:"augmented" },
+  { suf:"maj7", es:"mayor 7", en:"major 7" },
+  { suf:"6", es:"6", en:"6" },
+  { suf:"m6", es:"menor 6", en:"minor 6" }
+];
+var CHORD_DATA = [["C","32010",null],["C7","12010",null],["Cm","31013",null],["Cm7","11013",null],["Cdim7","01212",null],["Cm7b5","11312",null],["Caug","32110",null],["Cmaj7","32000",null],["C6","02010",null],["Cm6","01013",null],["Db","4312x",null],["Db7","43404",null],["Dbm","42120",null],["Dbm7","22120",null],["Dbdim7","12020",null],["Dbm7b5","22020",null],["Dbaug","03221",null],["Dbmaj7","43111",null],["Db6","13121",null],["Dbm6","12120",null],["D","00232",null],["D7","00212",null],["Dm","00231",null],["Dm7","00211",null],["Ddim7","20101",null],["Dm7b5","30111",[2,4]],["Daug","10332",null],["Dmaj7","00222",null],["D6","00202",null],["Dm6","00201",null],["Eb","11343",null],["Eb7","11323",null],["Ebm","11342",null],["Ebm7","11322",null],["Ebdim7","01212",null],["Ebm7b5","01222",null],["Ebaug","21003",null],["Ebmaj7","11333",null],["Eb6","11313",null],["Ebm6","11312",null],["E","22100",null],["E7","20100",null],["Em","22000",null],["Em7","20000",null],["Edim7","12020",null],["Em7b5","10030",null],["Eaug","32110",null],["Emaj7","21100",null],["E6","22120",null],["Em6","22020",null],["F","3321x",null],["F7","31211",null],["Fm","33111",[2,4]],["Fm7","31111",[1,4]],["Fdim7","20101",null],["Fm7b5","23141",null],["Faug","03221",null],["Fmaj7","03210",null],["F6","00211",null],["Fm6","x0111",[2,4]],["F#","44322",null],["F#7","12322",null],["F#m","44222",null],["F#m7","42222",null],["F#dim7","01212",null],["F#m7b5","02212",null],["F#aug","10332",null],["F#maj7","14321",null],["F#6","11322",null],["F#m6","01222",null],["G","20003",null],["G7","20001",null],["Gm","10033",null],["Gm7","10031",null],["Gdim7","12020",null],["Gm7b5","13021",null],["Gaug","21003",null],["Gmaj7","20002",null],["G6","20000",null],["Gm6","10030",null],["Ab","31114",null],["Ab7","31112",[1,3]],["Abm","2110x",null],["Abm7","21102",null],["Abdim7","20101",null],["Abm7b5","20102",null],["Abaug","32110",null],["Abmaj7","31113",null],["Ab6","31111",[1,4]],["Abm6","21101",null],["A","02220",null],["A7","02020",null],["Am","02210",null],["Am7","02010",null],["Adim7","01212",null],["Am7b5","01013",null],["Aaug","03221",null],["Amaj7","02120",null],["A6","02222",null],["Am6","02212",null],["Bb","10331",null],["Bb7","10131",null],["Bbm","13321",null],["Bbm7","13121",null],["Bbdim7","12020",null],["Bbm7b5","12120",null],["Bbaug","10332",null],["Bbmaj7","10231",null],["Bb6","10031",null],["Bbm6","13021",null],["B","24442",null],["B7","21202",null],["Bm","20402",null],["Bm7","20202",null],["Bdim7","20101",null],["Bm7b5","20201",null],["Baug","21003",null],["Bmaj7","21302",null],["B6","21102",null],["Bm6","20102",null]];
+var CHORDS = CHORD_DATA.map(function(d){
+  var name = d[0];
+  var root = ["Db","Eb","F#","Ab","Bb","C","D","E","F","G","A","B"].filter(function(r){ return name.indexOf(r) === 0; })[0];
+  var suf = name.slice(root.length);
+  var type = CHORD_TYPES.filter(function(t){ return t.suf === suf; })[0] || CHORD_TYPES[0];
+  var enRoot = { Db:"C#", Eb:"D#", "F#":"Gb", Ab:"G#", Bb:"A#" }[root] || root;
+  var esName = CHORD_ROOTS_ES[root] + (type.es === "mayor" ? " mayor" : " " + type.es);
+  var searchText = norm([name, enRoot + suf, esName,
+    CHORD_ROOTS_ES[root].replace("♭"," bemol").replace("♯"," sostenido") + " " + type.es,
+    root + " " + type.en, type.es, type.en].join(" "));
+  return { name:name, root:root, suf:suf, es:esName, frets:d[1], barre:d[2], search:searchText };
+});
+function chordMatches(ch, qRaw){
+  var q = norm(qRaw).replace(/#/g, " sostenido ");
+  if (!q) return true;
+  var hay = " " + ch.search + " ";
+  return q.split(" ").filter(Boolean).every(function(w){
+    return hay.indexOf(w) !== -1;
+  });
+}
+function searchChords(qRaw){
+  return CHORDS.filter(function(ch){ return chordMatches(ch, qRaw); });
+}
+function chordDiagramSvg(ch, big){
+  var W = big ? 220 : 92, H = big ? 240 : 104;
+  var x0 = W * 0.16, x1 = W * 0.84, y0 = H * 0.16, y1 = H * 0.9;
+  var dx = (x1 - x0) / 4, dy = (y1 - y0) / 4;
+  var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Diagrama del acorde ' + esc(ch.name) + '">';
+  for (var i = 0; i < 5; i++){
+    var x = x0 + i * dx;
+    s += '<line x1="' + x + '" y1="' + y0 + '" x2="' + x + '" y2="' + y1 + '" stroke="#d8cfb8" stroke-width="' + (big ? 2.4 : 1.6) + '"/>';
+  }
+  for (var f = 0; f <= 4; f++){
+    var y = y0 + f * dy;
+    s += '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="#d8cfb8" stroke-width="' + (f === 0 ? (big ? 7 : 5) : (big ? 2.4 : 1.6)) + '"/>';
+  }
+  if (ch.barre){
+    var bx0 = x0 + ch.barre[0] * dx, bx1 = x0 + ch.barre[1] * dx, by = y0 + dy * 0.5;
+    s += '<line x1="' + bx0 + '" y1="' + by + '" x2="' + bx1 + '" y2="' + by + '" stroke="#c9a86a" stroke-width="' + (big ? 13 : 8) + '" stroke-linecap="round"/>';
+  }
+  for (var j = 0; j < 5; j++){
+    var fx = x0 + j * dx, fret = ch.frets.charAt(j);
+    if (fret === "x"){
+      s += '<text x="' + fx + '" y="' + (y0 - H * 0.045) + '" fill="#f0b8a6" font-size="' + (big ? 22 : 13) + '" text-anchor="middle">✕</text>';
+    } else if (fret === "0"){
+      s += '<circle cx="' + fx + '" cy="' + (y0 - H * 0.055) + '" r="' + (big ? 7 : 4.5) + '" fill="none" stroke="#d8cfb8" stroke-width="2"/>';
+    } else {
+      var cy = y0 + (parseInt(fret, 10) - 0.5) * dy;
+      s += '<circle cx="' + fx + '" cy="' + cy + '" r="' + (big ? 13 : 7.5) + '" fill="#f5efe1"/>';
+    }
+  }
+  s += "</svg>";
+  return s;
+}
+function chordFretsText(ch){
+  var names = ["La", "Re", "Sol", "Si", "Mi"];
+  return ch.frets.split("").map(function(f, i){
+    return names[i] + " " + (f === "x" ? "✕" : f === "0" ? "al aire" : "traste " + f);
+  }).join(" · ");
+}
+function openChordDetail(ch){
+  var box = document.getElementById("ch-detail");
+  box.innerHTML = '<div class="chord-detail"><div class="chord-name">' + esc(ch.name) + '</div>' +
+    '<div class="chord-es">' + esc(ch.es) + " · posición básica</div>" +
+    chordDiagramSvg(ch, true) +
+    '<div class="chord-frets">' + esc(chordFretsText(ch)) + "</div></div>";
+  box.scrollIntoView({ block: "nearest" });
+}
+function renderChords(){
+  var q = document.getElementById("ch-search").value || "";
+  var list = searchChords(q);
+  document.getElementById("ch-count").textContent =
+    list.length + (list.length === 1 ? " acorde" : " acordes") + " de " + CHORDS.length;
+  var grid = document.getElementById("ch-grid");
+  grid.innerHTML = "";
+  if (!list.length){
+    var em = document.createElement("div");
+    em.className = "empty";
+    em.innerHTML = "<b>Sin resultados</b>Prueba «Re mayor», «D», «A7» o «Sol menor».";
+    grid.appendChild(em);
+    return;
+  }
+  list.forEach(function(ch){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chord-card";
+    b.setAttribute("aria-label", "Ver grande el acorde " + ch.name + ", " + ch.es);
+    b.innerHTML = '<div class="chord-name">' + esc(ch.name) + '</div><div class="chord-es">' + esc(ch.es) + "</div>" + chordDiagramSvg(ch, false);
+    b.addEventListener("click", function(){ openChordDetail(ch); });
+    grid.appendChild(b);
+  });
+}
+function openChords(){
+  renderChords();
+  document.getElementById("chords").classList.remove("hidden");
+}
+function closeChords(){ document.getElementById("chords").classList.add("hidden"); }
+document.getElementById("btn-chords-index").addEventListener("click", openChords);
+document.getElementById("btn-ch-close").addEventListener("click", closeChords);
+document.getElementById("chords").addEventListener("click", function(e){ if (e.target === this) closeChords(); });
+var chSearchTimer = null;
+document.getElementById("ch-search").addEventListener("input", function(){
+  clearTimeout(chSearchTimer);
+  chSearchTimer = setTimeout(renderChords, 80);
+});
+
 /* =====================================================================
    EN VIVO — todo vive SOLO en este equipo (almacenamiento local del
    navegador, la base interna de la app): setlists por evento y modo
@@ -3941,6 +4240,12 @@ function renderSetlists(){
     del.type = "button"; del.className = "sl-mini"; del.textContent = "✕";
     del.setAttribute("aria-label", "Borrar el setlist «" + sl.name + "»");
     del.addEventListener("click", function(){
+      if (del.getAttribute("data-confirm") !== "1"){
+        del.setAttribute("data-confirm", "1");
+        del.textContent = "¿Seguro?";
+        setTimeout(function(){ del.removeAttribute("data-confirm"); del.textContent = "✕"; }, 4000);
+        return;
+      }
       SETLISTS = SETLISTS.filter(function(x){ return x.id !== sl.id; });
       if (activeSetlistId === sl.id) clearActiveSetlist();
       if (selectedSetlistId === sl.id) selectedSetlistId = null;
@@ -3956,6 +4261,22 @@ function renderSetlists(){
   dh.className = "recent-title";
   dh.textContent = "Orden de «" + sel.name + "»";
   detail.appendChild(dh);
+  var renameWrap = document.createElement("div");
+  renameWrap.className = "sl-row";
+  var renameInput = document.createElement("input");
+  renameInput.type = "text"; renameInput.value = sel.name;
+  renameInput.setAttribute("aria-label", "Nuevo nombre del setlist");
+  renameInput.style.cssText = "flex:1;min-width:0;background:transparent;border:1px solid var(--line2);border-radius:12px;color:var(--ink);font-size:16px;padding:11px 13px;min-height:48px";
+  var renameBtn = document.createElement("button");
+  renameBtn.type = "button"; renameBtn.className = "sl-mini"; renameBtn.textContent = "Renombrar";
+  renameBtn.addEventListener("click", function(){
+    var nm = renameInput.value.trim();
+    if (!nm){ showToast("Escribe un nombre para el setlist."); return; }
+    sel.name = nm; saveSetlists(); renderSetlists(); updateSetlistBar();
+    showToast("Setlist renombrado a «" + nm + "»");
+  });
+  renameWrap.appendChild(renameInput); renameWrap.appendChild(renameBtn);
+  detail.appendChild(renameWrap);
   if (!sel.items.length){
     var dp = document.createElement("p");
     dp.className = "ab-scope";
@@ -4025,7 +4346,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v23";
+var APP_CACHE = "mg-app-ind-v24";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
