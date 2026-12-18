@@ -670,7 +670,15 @@ function expectedBookFile(code){ return BOOK_FILES[code] || ((BOOK_LABELS[code] 
 function fileNameMatchesBook(fileName, code){
   var want = BOOK_FILES[code];
   if (!want || !fileName) return false;
-  return fileName === want || norm(fileName.replace(/\.pdf$/i, "")) === norm(want.replace(/\.pdf$/i, ""));
+  /* v56: nombre tolerante (acentos, espacio antes de .pdf, mayúsculas,
+     guiones/underscore, copia «(1)»): el libro guardado se reconoce como
+     el de su fila aunque el archivo traiga una variación menor. */
+  if (bookNameKey(fileName) === bookNameKey(want)) return true;
+  if (code === "MISA_V" || code === "MISA_T") return false;
+  var fk = bookNameKey(fileName);
+  if (keyHasPhrase(fk, "trompeta") || keyHasPhrase(fk, "trompetas") ||
+      keyHasPhrase(fk, "vihuela") || keyHasPhrase(fk, "armonia") || keyHasPhrase(fk, "armonias")) return false;
+  return bookCoreKey(fileName) === bookCoreKey(want) && !bookInstrumentConflict(fileName, want);
 }
 function codeForExactFileName(fileName){
   for (var c in BOOK_FILES) if (fileNameMatchesBook(fileName, c)) return c;
@@ -692,9 +700,9 @@ function isGroupedLooseFile(v, fileName){
   /* Comparación tolerante (acentos/mayúsculas): la suelta «María…»
      guardada antes de agruparla queda duplicada aunque su nombre
      guardado varíe en acentos; ya viene dentro de «Otros nuevas». */
-  var key = norm(String(fileName || "").replace(/\.pdf$/i, ""));
+  var key = bookNameKey(fileName);
   return (GROUPED_LOOSE_FILES[v] || []).some(function(fn){
-    return norm(fn.replace(/\.pdf$/i, "")) === key;
+    return bookNameKey(fn) === key;
   });
 }
 /* En línea, cada hoja se renderiza directo del PDF público del libro en Drive
@@ -905,16 +913,145 @@ var ARMONIAS_CLEAN_FILES = [{"name":"Armonias A-E (Vihuela).pdf","pages":149,"fi
 /* Devuelve { songs: [{ t, bl, p, duda, extra }], extra: bool } si el
    archivo coincide con la tabla, o null si no coincide. `p` ya viene
    traducida a la numeración propia del archivo (partes: -offset). */
+/* Una canción = UNA entrada con todas sus hojas en `p` (Ivan, 17 dic
+   2026: en Armonías «Otros nuevas» salían «hoja 15», «hoja 16», «hoja 17»
+   como canciones separadas y el conteo decía 122). El índice limpio ya
+   trae cada canción agrupada (p. ej. «Azul Cielo» págs. 15–16 y «Bala
+   Perdida» pág. 17 en Otros nuevas Armonías: 101 canciones en 152
+   hojas); el problema era que un libro guardado con el índice generado
+   hoja por hoja no siempre se reparaba (nombre núcleo sin instrumento,
+   versión anterior de 147 hojas, o metadatos incompletos). Estas
+   funciones consolidan el catálogo y reparan esos libros al arrancar.
+   OJO: en el índice limpio dos entradas seguidas con el mismo título son
+   versiones/arreglos distintos verificados (La Bikina, Ave Maria,
+   Perdón…): NO se fusionan. La fusión por título solo se aplica al
+   catálogo generado automáticamente, donde el mismo título leído en
+   hojas consecutivas es la misma canción partida. */
+function consolidateSongPages(songs, mergeSameTitle){
+  var out = [];
+  (songs || []).forEach(function(sd){
+    if (!sd) return;
+    var pages = [];
+    (sd.p || []).forEach(function(pg){
+      pg = parseInt(pg, 10);
+      if (pg >= 1 && pages.indexOf(pg) === -1) pages.push(pg);
+    });
+    if (!pages.length) return;
+    var last = out[out.length - 1];
+    var sameSong = last && mergeSameTitle && sd.t && last.t &&
+      !isUntitledTitle(sd.t) && norm(last.t) === norm(sd.t) &&
+      (last.b || "") === (sd.b || "") && (last.bl || "") === (sd.bl || "") &&
+      pages[0] <= last.p[last.p.length - 1] + 1;
+    var exactDup = last && !mergeSameTitle && sd.t === last.t &&
+      (last.bl || "") === (sd.bl || "") && pages.join(",") === last.p.join(",");
+    if (sameSong){
+      pages.forEach(function(pg){ if (last.p.indexOf(pg) === -1) last.p.push(pg); });
+      last.p.sort(function(a, b){ return a - b; });
+    } else if (!exactDup){
+      out.push({ t: sd.t, b: sd.b, bl: sd.bl, p: pages, duda: !!sd.duda, extra: sd.extra });
+    }
+  });
+  return out;
+}
+/* Entradas limpias de un archivo de la tabla: una por canción, con sus
+   hojas ya traducidas (partes: -offset). Si el PDF guardado trae menos
+   hojas que el índice (versión anterior de «Otros nuevas» Armonías:
+   147 en vez de 152, o PDF modificado recortado), las canciones que
+   empiezan después de la última hoja NO se inventan clampadas a esa
+   hoja: se omiten hasta que se cargue el PDF completo (el panel ya
+   avisa «desactualizado»); una canción que cruza el corte conserva
+   solo las hojas que sí están. */
+function cleanSongsForFile(cleanData, f, numPages, extraOf){
+  var out = [];
+  cleanData.forEach(function(e){
+    if (e.file !== f.file) return;
+    if (f.part && e.file_part !== f.part) return;
+    var pages = [];
+    e.pages.forEach(function(pg){
+      var page = pg.page - f.offset;
+      if (page >= 1 && (!numPages || page <= numPages) && pages.indexOf(page) === -1) pages.push(page);
+    });
+    if (!pages.length) return;
+    out.push({ t: e.title, bl: e.book_label, p: pages, duda: !!e.doubtful, extra: extraOf(e) });
+  });
+  return consolidateSongPages(out, false);
+}
+/* Identidad limpia de un libro ya guardado aunque sus metadatos vengan
+   incompletos: se prueba el nombre de archivo, el nombre del libro y la
+   etiqueta (bl) de sus canciones guardadas (de ahí sale «Otros nuevas
+   (Armonías)» aunque falte fileName), y las hojas salen del libro o de
+   la hoja mayor de su catálogo guardado. Así un catálogo «hoja N» se
+   repara al arrancar sin que Ivan tenga que recargar el PDF. */
+function cleanEntriesForSavedBook(v, book, mine){
+  var pages = (book && book.pages) || 0;
+  (mine || []).forEach(function(sg){
+    (sg.p || []).forEach(function(pg){ if (pg > pages && !(book && book.pages)) pages = pg; });
+  });
+  var candidates = [];
+  function addCandidate(name){
+    if (name && candidates.indexOf(name) === -1) candidates.push(name);
+  }
+  if (book){ addCandidate(book.fileName); addCandidate(book.name); }
+  (mine || []).forEach(function(sg){ addCandidate(sg.bl); });
+  for (var i = 0; i < candidates.length; i++){
+    var clean = (v === "armonias") ? armoniasCleanEntries(candidates[i], pages)
+      : (v === "trompetas") ? trompetasCleanEntries(candidates[i], pages) : null;
+    if (clean && clean.songs.length) return clean;
+  }
+  return null;
+}
+function sameSongData(a, b){
+  if (!a || !b || a.length !== b.length) return false;
+  for (var i = 0; i < a.length; i++){
+    if (a[i].t !== b[i].t || (a[i].bl || "") !== (b[i].bl || "") ||
+        (a[i].p || []).join(",") !== (b[i].p || []).join(",")) return false;
+  }
+  return true;
+}
+/* Reparación al arrancar (Armonías y Trompetas): cada libro guardado
+   que corresponde a un índice limpio se sustituye por ese índice (una
+   entrada por canción, rango de hojas completo), aunque su catálogo
+   guardado sea el generado «hoja N» y aunque falten fileName/pages o
+   el nombre venga en su forma núcleo («Otros nuevas.pdf» de 147 hojas).
+   Los libros sin índice limpio solo se consolidan si traen la misma
+   canción partida en entradas seguidas con el mismo título; las hojas
+   «hoja N» de un libro desconocido se quedan en «Sin título» para que
+   Ivan las titule, como hasta ahora. Se conserva el código del libro
+   y la posición de sus canciones; el resto del catálogo no se toca
+   (también si las canciones del libro no venían contiguas). */
+function repairVariantClean(v){
+  try{
+    var codes = [];
+    (VAR_BOOKS[v] || []).forEach(function(b){ if (codes.indexOf(b.code) === -1) codes.push(b.code); });
+    (VAR_SONGS[v] || []).forEach(function(sg){ if (codes.indexOf(sg.b) === -1) codes.push(sg.b); });
+    var changed = false;
+    codes.forEach(function(code){
+      var book = (VAR_BOOKS[v] || []).filter(function(b){ return b.code === code; })[0] || null;
+      var mine = (VAR_SONGS[v] || []).filter(function(sg){ return sg.b === code; });
+      if (!mine.length) return;
+      var clean = cleanEntriesForSavedBook(v, book, mine);
+      var freshData = clean ? clean.songs
+        : consolidateSongPages(mine, true);
+      var fresh = freshData.map(function(sd){
+        return hydrateVarSong(v, { t: sd.t, b: code, bl: sd.bl, p: sd.p.slice(), duda: sd.duda }, 0);
+      });
+      if (sameSongData(mine, fresh)) return;
+      if (clean && book) book.extra = clean.extra;
+      var at = -1;
+      VAR_SONGS[v].forEach(function(sg, i){ if (sg.b === code && at < 0) at = i; });
+      var rest = VAR_SONGS[v].filter(function(sg){ return sg.b !== code; });
+      VAR_SONGS[v] = rest.slice(0, at).concat(fresh, rest.slice(at));
+      changed = true;
+    });
+    if (changed){ reindexVarSongs(v); persistVariantCatalogs(); }
+  }catch(e){ console.warn("repairVariantClean " + v + ":", e); }
+}
 function armoniasCleanEntries(fileName, numPages){
   for (var i = 0; i < ARMONIAS_CLEAN_FILES.length; i++){
     var f = ARMONIAS_CLEAN_FILES[i];
-    if (f.name !== fileName) continue; /* nombre exacto: PDF modificado por Ivan se acepta aunque cambien las hojas */
-    var out = [];
-    ARMONIAS_CLEAN.forEach(function(e){
-      if (e.file !== f.file) return;
-      if (f.part && e.file_part !== f.part) return;
-      var p = e.pages.map(function(pg){ return Math.min(Math.max(1, pg.page - f.offset), numPages || (pg.page - f.offset)); });
-      out.push({ t: e.title, bl: e.book_label, p: p, duda: !!e.doubtful, extra: e.book.indexOf("EXTRA_") === 0 });
+    if (!cleanFileMatches(f, fileName, numPages)) continue; /* v56: nombre tolerante; PDF modificado por Ivan se acepta aunque cambien las hojas */
+    var out = cleanSongsForFile(ARMONIAS_CLEAN, f, numPages, function(e){
+      return e.book.indexOf("EXTRA_") === 0;
     });
     return { songs: out, extra: out.length ? out[0].extra : false };
   }
@@ -925,28 +1062,7 @@ function armoniasCleanEntries(fileName, numPages){
    cuando su archivo coincide por nombre + nº de hojas. Se conserva el
    código del libro y la posición de sus canciones; los libros que no
    coinciden no se tocan. */
-function repairArmoniasClean(){
-  try{
-    var books = VAR_BOOKS.armonias || [];
-    var changed = false;
-    books.forEach(function(b){
-      if (!b.fileName || !b.pages) return;
-      var clean = armoniasCleanEntries(b.fileName, b.pages);
-      if (!clean) return;
-      b.extra = clean.extra;
-      var at = -1, n = 0;
-      VAR_SONGS.armonias.forEach(function(s, i){ if (s.b === b.code){ if (at < 0) at = i; n++; } });
-      if (at < 0) return;
-      VAR_SONGS.armonias.splice(at, n);
-      var fresh = clean.songs.map(function(sd){
-        return hydrateVarSong("armonias", { t: sd.t, b: b.code, bl: sd.bl, p: sd.p, duda: sd.duda }, 0);
-      });
-      Array.prototype.splice.apply(VAR_SONGS.armonias, [at, 0].concat(fresh));
-      changed = true;
-    });
-    if (changed){ reindexVarSongs("armonias"); persistVariantCatalogs(); }
-  }catch(e){ console.warn("repairArmoniasClean:", e); }
-}
+function repairArmoniasClean(){ repairVariantClean("armonias"); }
 
 function persistVariantCatalogs(){
   var out = {};
@@ -995,14 +1111,11 @@ var TROMPETAS_CLEAN_FILES = [{"name": "Javier_Solis_Trompetas.pdf", "pages": 155
 function trompetasCleanEntries(fileName, numPages){
   for (var i = 0; i < TROMPETAS_CLEAN_FILES.length; i++){
     var f = TROMPETAS_CLEAN_FILES[i];
-    if (f.name !== fileName) continue; /* nombre exacto: PDF modificado por Ivan se acepta aunque cambien las hojas */
-    var out = [];
-    TROMPETAS_CLEAN.forEach(function(e){
-      if (e.file !== f.file) return;
-      if (f.part && e.file_part !== f.part) return;
-      var p = e.pages.map(function(pg){ return Math.min(Math.max(1, pg.page - f.offset), numPages || (pg.page - f.offset)); });
-      out.push({ t: e.title, bl: e.book_label, p: p, duda: !!e.doubtful, extra: e.book === "TJS" });
-    }); /* extra solo para Javier Solís; Papeles Actualizados es libro regular */
+    if (!cleanFileMatches(f, fileName, numPages)) continue; /* v56: nombre tolerante; PDF modificado por Ivan se acepta aunque cambien las hojas */
+    /* extra solo para Javier Solís; Papeles Actualizados es libro regular */
+    var out = cleanSongsForFile(TROMPETAS_CLEAN, f, numPages, function(e){
+      return e.book === "TJS";
+    });
     return { songs: out, extra: out.length ? out[0].extra : false };
   }
   return null;
@@ -1012,28 +1125,7 @@ function trompetasCleanEntries(fileName, numPages){
    cuando su archivo coincide por nombre + nº de hojas. Se conserva el
    código del libro y la posición de sus canciones; los libros que no
    coinciden no se tocan. */
-function repairTrompetasClean(){
-  try{
-    var books = VAR_BOOKS.trompetas || [];
-    var changed = false;
-    books.forEach(function(b){
-      if (!b.fileName || !b.pages) return;
-      var clean = trompetasCleanEntries(b.fileName, b.pages);
-      if (!clean) return;
-      b.extra = clean.extra;
-      var at = -1, n = 0;
-      VAR_SONGS.trompetas.forEach(function(s, i){ if (s.b === b.code){ if (at < 0) at = i; n++; } });
-      if (at < 0) return;
-      VAR_SONGS.trompetas.splice(at, n);
-      var fresh = clean.songs.map(function(sd){
-        return hydrateVarSong("trompetas", { t: sd.t, b: b.code, bl: sd.bl, p: sd.p, duda: sd.duda }, 0);
-      });
-      Array.prototype.splice.apply(VAR_SONGS.trompetas, [at, 0].concat(fresh));
-      changed = true;
-    });
-    if (changed){ reindexVarSongs("trompetas"); persistVariantCatalogs(); }
-  }catch(e){ console.warn("repairTrompetasClean:", e); }
-}
+function repairTrompetasClean(){ repairVariantClean("trompetas"); }
 repairTrompetasClean();
 /* Misa Trompetas vive en la variante Trompetas, no en Violines:
    sus entradas del catálogo base se suman a VAR_SONGS.trompetas. */
@@ -1154,11 +1246,108 @@ var OTROS_CORES = {
   ]
 };
 function bookNameKey(name){
-  return norm(String(name || "").replace(/\.pdf$/i, ""));
+  /* Clave canónica de archivo (v56): sin carpeta, sin «.pdf» (aunque
+     traiga espacio antes o venga repetido), sin sufijo de copia «(1)» /
+     «copia», y normalizada sin acentos ni mayúsculas, con guiones,
+     underscore y puntuación como espacios. Así «Tequila Brass
+     (Vihuela) .pdf», «Otros nuevas (Armonias).pdf» y «Javier_Solis_
+     Trompetas.pdf» emparejan con su libro esperado y se ponen en verde
+     en el panel, en vez de quedar como fila duplicada abajo. */
+  var s = String(name || "").split(/[\\/]/).pop();
+  s = s.replace(/(\s*\.pdf)+$/i, "");
+  s = s.replace(/\s*\(\d+\)\s*$/, "");
+  s = s.replace(/[\s_-]+(copia|copy)(\s*\(\d+\))?\s*$/i, "");
+  s = s.replace(/\s*\(\d+\)\s*$/, "");
+  return norm(s);
+}
+/* Núcleo sin instrumento: «otros nuevas armonias» y «otros nuevas»
+   comparten núcleo; sirve para ligar el libro guardado a su fila
+   esperada cuando el nombre omite el instrumento entre paréntesis. */
+function bookCoreKey(name){
+  var drop = { vihuela:1, armonia:1, armonias:1, trompeta:1, trompetas:1, violin:1, violines:1 };
+  return bookNameKey(name).split(" ").filter(function(t){ return t && !drop[t]; }).join(" ");
+}
+function bookInstrumentFamilies(key){
+  var fams = {};
+  if (keyHasPhrase(key, "trompeta") || keyHasPhrase(key, "trompetas")) fams.trompetas = 1;
+  if (keyHasPhrase(key, "violin") || keyHasPhrase(key, "violines")) fams.violines = 1;
+  if (keyHasPhrase(key, "vihuela") || keyHasPhrase(key, "armonia") || keyHasPhrase(key, "armonias")) fams.armonias = 1;
+  return fams;
+}
+/* Conflicto solo si el archivo nombra un instrumento distinto del
+   esperado (vihuela y armonías son la misma familia): nada de mezclar
+   el Tequila Brass de Trompetas con la fila de Vihuela. */
+function bookInstrumentConflict(fileName, targetName){
+  var ff = bookInstrumentFamilies(bookNameKey(fileName));
+  var tf = bookInstrumentFamilies(bookNameKey(targetName));
+  if (!Object.keys(tf).length) return false;
+  return Object.keys(ff).some(function(f){ return !tf[f]; });
+}
+/* Puntaje de emparejamiento archivo ↔ libro esperado: nombre canónico
+   igual manda (PDF modificado se acepta aunque cambien las hojas);
+   núcleo igual sin instrumento solo liga si las páginas corresponden
+   (exactas para el índice limpio; cercanas para la fila del panel,
+   p. ej. un «Otros nuevas» viejo de 147 hojas frente a 152). */
+function bookFileMatchScore(fileName, targetName, pages, targetPages, canonicalScore, coreExactPages){
+  if (!fileName || !targetName) return 0;
+  if (bookNameKey(fileName) === bookNameKey(targetName)) return canonicalScore || 3;
+  var core = bookCoreKey(fileName);
+  if (!core || core !== bookCoreKey(targetName)) return 0;
+  if (bookInstrumentConflict(fileName, targetName)) return 0;
+  if (coreExactPages) return (pages && targetPages && pages === targetPages) ? 1 : 0;
+  if (pages && targetPages && Math.abs(pages - targetPages) > Math.max(5, Math.ceil(targetPages * 0.1))) return 0;
+  return 1;
+}
+function expectedBookMatchScore(exp, fileName, pages){
+  /* El original mezclado con guitarrón no es el libro limpio de su
+     fila (p. ej. «Libro Verde.pdf» de 18 hojas frente al limpio de
+     16): no se pone en verde; se avisa como mezclado. Con las hojas
+     del limpio sí corresponde. */
+  var mixed = (typeof mixedArmoniasInfo === "function") ? mixedArmoniasInfo(fileName, pages) : null;
+  if (mixed && mixed.label === exp.label && pages !== exp.pages) return 0;
+  var best = 0;
+  (exp.files || []).forEach(function(fn){
+    best = Math.max(best, bookFileMatchScore(fileName, fn, pages, exp.pages, 3, false));
+  });
+  best = Math.max(best, bookFileMatchScore(fileName, exp.label, pages, exp.pages, 2, false));
+  return best;
+}
+function expectedPartMatchScore(exp, partIdx, fileName, pages){
+  if (!exp.parts || !exp.parts[partIdx]) return 0;
+  var targetPages = (exp.partsPages || [])[partIdx] || 0;
+  var best = bookFileMatchScore(fileName, exp.parts[partIdx], pages, targetPages, 3, false);
+  best = Math.max(best, bookFileMatchScore(fileName, exp.label + " Parte " + (partIdx + 1), pages, targetPages, 2, false));
+  return best;
+}
+function cleanFileMatches(f, fileName, numPages){
+  /* Nombre canónico: manda aunque cambien las hojas (PDF modificado por
+     Ivan). Nombre núcleo sin instrumento («Otros nuevas.pdf», «Otros
+     nuevas (Vihuela).pdf»): también recibe el índice limpio si las
+     hojas corresponden dentro de la tolerancia del panel (la versión
+     anterior de 147 hojas frente a las 152 del índice entra; los
+     originales mezclados con guitarrón no: 170/133/143/97 frente a
+     149/118/119/85 difieren más que la tolerancia, y el Libro Verde
+     mezclado de 18 lo frena la guarda de mezclados de abajo). Sin esto, ese libro
+     se quedaba con el catálogo generado «hoja N» (122 canciones). */
+  /* El original mezclado con guitarrón no recibe el índice limpio
+     (sus hojas no corresponden): «Libro Verde.pdf» de 18 hojas frente
+     al limpio de 16 entraba por tolerancia sin esta guarda. */
+  var mixed = (typeof mixedArmoniasInfo === "function" &&
+    typeof MIXED_ARMONIAS_BOOKS !== "undefined") ? mixedArmoniasInfo(fileName, numPages) : null;
+  if (mixed && mixed.file === f.file && numPages !== f.pages) return false;
+  /* La reparación de arranque corre antes de que exista la tabla de
+     mezclados: firma explícita de los originales con guitarrón
+     (mismos conteos que MIXED_ARMONIAS_BOOKS) para ese momento. */
+  var mixedPages = { "Armonias A-E (Vihuela).pdf": 170, "Armonias F-M (Vihuela).pdf": 133,
+    "Armonias N-Z (Vihuela).pdf": 143, "Armonias Misa (Vihuela).pdf": 97,
+    "Armonias Libro Verde (Vihuela).pdf": 18 };
+  if (mixedPages[f.file] === numPages && numPages !== f.pages &&
+      !keyHasPhrase(bookNameKey(fileName), "vihuela")) return false;
+  return bookFileMatchScore(fileName, f.name, numPages, f.pages, 3, false) > 0;
 }
 function stripBookSuffixTokens(key){
   var parts = key.split(" ").filter(Boolean);
-  var drop = { pdf:1, vihuela:1, trompeta:1, trompetas:1, violin:1, violines:1, copia:1, copy:1 };
+  var drop = { pdf:1, vihuela:1, armonia:1, armonias:1, trompeta:1, trompetas:1, violin:1, violines:1, copia:1, copy:1 };
   while (parts.length > 1 && (drop[parts[parts.length - 1]] || /^\d+$/.test(parts[parts.length - 1]))) parts.pop();
   return parts.join(" ");
 }
@@ -1295,6 +1484,10 @@ var DUP_BOOKS_CACHE = {};
 function isMisaBaseDuplicate(v, b){
   var key = bookNameKey((b && (b.fileName || b.name)) || "");
   if (!keyHasPhrase(key, "misa")) return false;
+  /* «Misa.pdf» a secas con las hojas de la Misa base (132 Trompetas /
+     152 Violines) es esa Misa guardada como libro de variante. */
+  if (bookCoreKey((b && (b.fileName || b.name)) || "") === "misa" &&
+      b && (b.pages === 132 || b.pages === 152)) return true;
   if (keyHasPhrase(key, "violin") || keyHasPhrase(key, "violines")) return true;
   if (v === "trompetas" && (keyHasPhrase(key, "trompeta") || keyHasPhrase(key, "trompetas"))) return true;
   return false;
@@ -1321,14 +1514,16 @@ function mixedArmoniasInfo(fileName, pages){
   return null;
 }
 function cleanCounterpartSaved(v, mixed){
-  if (!mixed) return false;
+  if (!mixed || typeof EXPECTED_VARIANT_BOOKS === "undefined") return false;
   var exp = (EXPECTED_VARIANT_BOOKS[v] || []).filter(function(e){ return e.label === mixed.label; })[0];
   if (!exp) return false;
-  var names = exp.files.concat(exp.parts || []);
-  var saved = (VAR_BOOKS[v] || []).filter(function(b){ return names.indexOf(b.fileName) >= 0; });
-  return saved.some(function(b){ return exp.files.indexOf(b.fileName) >= 0; }) ||
-    (exp.parts && exp.parts.every(function(fn){
-      return saved.some(function(b){ return b.fileName === fn; });
+  var saved = (VAR_BOOKS[v] || []).filter(function(b){
+    var m = mixedArmoniasInfo(b.fileName, b.pages);
+    return !(m && m.label === mixed.label);
+  });
+  return saved.some(function(b){ return expectedBookMatchScore(exp, b.fileName || b.name, b.pages) > 0; }) ||
+    !!(exp.parts && exp.parts.every(function(fn, i){
+      return saved.some(function(b){ return expectedPartMatchScore(exp, i, b.fileName || b.name, b.pages) > 0; });
     }));
 }
 function duplicateBookCodes(v){
@@ -1336,18 +1531,68 @@ function duplicateBookCodes(v){
   var books = (typeof VAR_BOOKS !== "undefined" && VAR_BOOKS[v]) || [];
   var sig = v + "|" + books.map(function(b){ return b.code + ":" + (b.fileName || b.name || "") + ":" + (b.pages || 0); }).join("|");
   if (DUP_BOOKS_CACHE[sig]) return DUP_BOOKS_CACHE[sig];
-  var seen = {}, dups = [];
+  var dups = [], dupSet = {};
+  function mark(b){ if (!dupSet[b.code]){ dupSet[b.code] = 1; dups.push(b.code); } }
   books.forEach(function(b){
-    if (isGroupedLooseFile(v, b.fileName)){ dups.push(b.code); return; }
-    if (v === "armonias" && cleanCounterpartSaved(v, mixedArmoniasInfo(b.fileName, b.pages))){ dups.push(b.code); return; }
-    if (isMisaBaseDuplicate(v, b)){ dups.push(b.code); return; }
-    var keys = [bookNameKey(b.fileName || b.name) + "|" + (b.pages || 0)];
+    if (isGroupedLooseFile(v, b.fileName)){ mark(b); return; }
+    if (v === "armonias" && cleanCounterpartSaved(v, mixedArmoniasInfo(b.fileName, b.pages))){ mark(b); return; }
+    if (isMisaBaseDuplicate(v, b)){ mark(b); return; }
+  });
+  /* v56: identidad por libro esperado (nombre tolerante + páginas):
+     dos copias del mismo libro —p. ej. «Otros nuevas (Armonías).pdf»
+     viejo de 147 hojas y el nuevo de 152, o «Tequila Brass.pdf» y
+     «Tequila Brass (Vihuela) .pdf»— son un solo libro; queda como
+     principal la mejor copia (nombre canónico y páginas que
+     corresponden) y la otra se marca duplicada, fuera de vista y
+     búsqueda. Así la fila esperada se pone en verde con la copia
+     buena aunque la vieja se haya guardado primero. */
+  var exps = (typeof EXPECTED_VARIANT_BOOKS !== "undefined" && EXPECTED_VARIANT_BOOKS[v]) || [];
+  function identity(b){
+    var best = null;
+    exps.forEach(function(exp){
+      var sc = expectedBookMatchScore(exp, b.fileName || b.name, b.pages);
+      if (sc && (!best || sc > best.score))
+        best = { id: "exp:" + exp.label, score: sc, pages: exp.pages, exp: exp, part: -1 };
+      (exp.parts || []).forEach(function(fn, i){
+        var ps = expectedPartMatchScore(exp, i, b.fileName || b.name, b.pages);
+        if (ps && (!best || ps > best.score))
+          best = { id: "part:" + exp.label + ":" + i, score: ps, pages: (exp.partsPages || [])[i] || 0, exp: exp, part: i };
+      });
+    });
+    return best || { id: "file:" + bookNameKey(b.fileName || b.name), score: 0, pages: 0, exp: null, part: -1 };
+  }
+  var entries = books.map(function(b, idx){ return { b: b, idx: idx, idn: identity(b) }; })
+    .filter(function(e){ return !dupSet[e.b.code]; });
+  var groups = {};
+  entries.forEach(function(e){ (groups[e.idn.id] = groups[e.idn.id] || []).push(e); });
+  function adequacy(e){
+    if (!e.idn.pages || !e.b.pages) return 0;
+    if (e.b.pages === e.idn.pages) return 2;
+    return e.b.pages > e.idn.pages ? 1 : 0;
+  }
+  Object.keys(groups).forEach(function(id){
+    var g = groups[id];
+    if (g.length < 2) return;
+    var primary = g.slice().sort(function(x, y){
+      return (y.idn.score - x.idn.score) || (adequacy(y) - adequacy(x)) || (x.idx - y.idx);
+    })[0];
+    g.forEach(function(e){ if (e !== primary) mark(e.b); });
+  });
+  /* Con el PDF completo guardado, sus partes son el mismo libro:
+     quedan duplicadas para no duplicar canciones en la búsqueda. */
+  exps.forEach(function(exp){
+    var hasFull = entries.some(function(e){ return e.idn.exp === exp && e.idn.part < 0 && !dupSet[e.b.code]; });
+    if (hasFull) entries.forEach(function(e){ if (e.idn.exp === exp && e.idn.part >= 0) mark(e.b); });
+  });
+  /* Mismo apartado y hojas con nombre distinto (regla anterior). */
+  var seen = {};
+  books.forEach(function(b){
+    if (dupSet[b.code]) return;
     var info = variantBookInfo(v, b);
-    if ((info.group === "regular" || info.group === "extra") && info.label)
-      keys.push("label:" + norm(info.label) + "|" + (b.pages || 0));
-    var isDup = keys.some(function(k){ return seen[k]; });
-    if (isDup) dups.push(b.code);
-    else keys.forEach(function(k){ seen[k] = 1; });
+    if ((info.group === "regular" || info.group === "extra") && info.label){
+      var k = "label:" + norm(info.label) + "|" + (b.pages || 0);
+      if (seen[k]) mark(b); else seen[k] = 1;
+    }
   });
   DUP_BOOKS_CACHE[sig] = dups;
   return dups;
@@ -3299,10 +3544,10 @@ function localBookCodes(){
    dan por guardados con el PDF completo o con sus dos partes. */
 var EXPECTED_VARIANT_BOOKS = {
   trompetas: [
-    { label: "A-E (Trompetas)", files: ["A - E TROMPETAS.pdf"], parts: ["A - E TROMPETAS Parte 1.pdf", "A - E TROMPETAS Parte 2.pdf"], pages: 186 },
+    { label: "A-E (Trompetas)", files: ["A - E TROMPETAS.pdf"], parts: ["A - E TROMPETAS Parte 1.pdf", "A - E TROMPETAS Parte 2.pdf"], partsPages: [92, 94], pages: 186 },
     { label: "F-L (Trompetas)", files: ["F-L TROMPETA.pdf"], pages: 138 },
-    { label: "M-Q (Trompetas)", files: ["M-Q TROMPETA.pdf"], parts: ["M-Q TROMPETA Parte 1.pdf", "M-Q TROMPETA Parte 2.pdf"], pages: 126 },
-    { label: "R-Y (Trompetas)", files: ["R-Y TROMPETA.pdf"], parts: ["R-Y TROMPETA Parte 1.pdf", "R-Y TROMPETA Parte 2.pdf"], pages: 134 },
+    { label: "M-Q (Trompetas)", files: ["M-Q TROMPETA.pdf"], parts: ["M-Q TROMPETA Parte 1.pdf", "M-Q TROMPETA Parte 2.pdf"], partsPages: [63, 63], pages: 126 },
+    { label: "R-Y (Trompetas)", files: ["R-Y TROMPETA.pdf"], parts: ["R-Y TROMPETA Parte 1.pdf", "R-Y TROMPETA Parte 2.pdf"], partsPages: [67, 67], pages: 134 },
     { label: "M-K (escaneo anterior)", files: ["M-K (escaneo anterior).pdf"], pages: 115 },
     { label: "Tequila Brass (Trompetas)", files: ["Tequila Brass (Trompetas).pdf"], pages: 112 },
     { label: "Javier Solís (Trompetas)", files: ["Javier_Solis_Trompetas.pdf"], pages: 155 },
@@ -3311,9 +3556,9 @@ var EXPECTED_VARIANT_BOOKS = {
     { label: "Otros nuevas (Trompetas)", files: ["Otros nuevas (Trompetas).pdf"], pages: 269 }
   ],
   armonias: [
-    { label: "A-E (Vihuela)", files: ["Armonias A-E (Vihuela).pdf"], parts: ["Armonias A-E (Vihuela) Parte 1.pdf", "Armonias A-E (Vihuela) Parte 2.pdf"], pages: 149 },
+    { label: "A-E (Vihuela)", files: ["Armonias A-E (Vihuela).pdf"], parts: ["Armonias A-E (Vihuela) Parte 1.pdf", "Armonias A-E (Vihuela) Parte 2.pdf"], partsPages: [76, 73], pages: 149 },
     { label: "F-M (Vihuela)", files: ["Armonias F-M (Vihuela).pdf"], pages: 118 },
-    { label: "N-Z (Vihuela)", files: ["Armonias N-Z (Vihuela).pdf"], parts: ["Armonias N-Z (Vihuela) Parte 1.pdf", "Armonias N-Z (Vihuela) Parte 2.pdf"], pages: 119 },
+    { label: "N-Z (Vihuela)", files: ["Armonias N-Z (Vihuela).pdf"], parts: ["Armonias N-Z (Vihuela) Parte 1.pdf", "Armonias N-Z (Vihuela) Parte 2.pdf"], partsPages: [57, 62], pages: 119 },
     { label: "Misa (Vihuela)", files: ["Armonias Misa (Vihuela).pdf"], pages: 85 },
     { label: "Libro Verde (Vihuela)", files: ["Armonias Libro Verde (Vihuela).pdf"], pages: 16 },
     { label: "Tequila Brass (Vihuela)", files: ["Tequila Brass (Vihuela).pdf"], pages: 86 },
@@ -3346,20 +3591,36 @@ function panelBookRows(v){
   var books = (VAR_BOOKS[v] || []).slice();
   var used = {};
   (EXPECTED_VARIANT_BOOKS[v] || []).forEach(function(exp){
-    var full = null, partBooks = [];
-    books.forEach(function(b){
-      if (used[b.code] || isDuplicateBook(v, b)) return;
-      if (exp.files.indexOf(b.fileName) >= 0 && !full) full = b;
-      else if (exp.parts && exp.parts.indexOf(b.fileName) >= 0) partBooks.push(b);
-    });
+    /* v56: emparejamiento tolerante esperado ↔ guardado (nombre
+       canónico/núcleo + páginas), no cadena exacta: si el guardado
+       corresponde, esta fila se pone en verde «✓ Guardado» y ya no
+       aparece la fila duplicada de abajo ni el aviso de faltante. */
+    function bestCandidate(scoreFn){
+      var best = null, bestScore = 0, bestAdeq = -1;
+      books.forEach(function(b){
+        if (used[b.code] || isDuplicateBook(v, b)) return;
+        var sc = scoreFn(b);
+        if (!sc) return;
+        var adeq = !exp.pages || !b.pages ? 0 : (b.pages === exp.pages ? 2 : (b.pages > exp.pages ? 1 : 0));
+        if (!best || sc > bestScore || (sc === bestScore && adeq > bestAdeq)){
+          best = b; bestScore = sc; bestAdeq = adeq;
+        }
+      });
+      return best;
+    }
+    var full = bestCandidate(function(b){ return expectedBookMatchScore(exp, b.fileName || b.name, b.pages); });
+    var partBooks = [], missingParts = [];
+    if (!full && exp.parts){
+      exp.parts.forEach(function(fn, i){
+        var pb = bestCandidate(function(b){ return expectedPartMatchScore(exp, i, b.fileName || b.name, b.pages); });
+        if (pb){ partBooks.push(pb); used[pb.code] = 1; }
+        else missingParts.push(fn);
+      });
+    }
     var savedBooks = full ? [full] : partBooks;
     savedBooks.forEach(function(b){ used[b.code] = 1; });
     var outdated = !!(full && exp.files[0] === OTROS_NUEVAS_FILE[v] && full.pages && full.pages < exp.pages);
     var complete = !!full || (exp.parts && partBooks.length >= exp.parts.length);
-    var missingParts = [];
-    if (!full && exp.parts) missingParts = exp.parts.filter(function(fn){
-      return !partBooks.some(function(b){ return b.fileName === fn; });
-    });
     rows.push({ label: exp.label, file: exp.files[0], files: exp.files, parts: exp.parts || null,
       pages: exp.pages, books: savedBooks, missingParts: missingParts,
       state: outdated ? "outdated" : (complete ? "saved" : "missing") });
@@ -3395,8 +3656,21 @@ function otherVariantBookFile(v, fileName){
     trompetas: TROMPETAS_CLEAN_FILES.map(function(f){ return f.name; }).concat(["LIBRO_MISA_TROMPETAS.pdf"]),
     armonias: ARMONIAS_CLEAN_FILES.map(function(f){ return f.name; })
   };
+  if (typeof EXPECTED_VARIANT_BOOKS !== "undefined"){
+    ["trompetas", "armonias"].forEach(function(o){
+      (EXPECTED_VARIANT_BOOKS[o] || []).forEach(function(e){
+        sets[o] = sets[o].concat(e.files || [], e.parts || []);
+      });
+    });
+  }
+  Object.keys(GROUPED_LOOSE_FILES).forEach(function(o){
+    if (sets[o]) sets[o] = sets[o].concat(GROUPED_LOOSE_FILES[o]);
+  });
+  /* v56: comparación canónica, para que una variación menor del
+     nombre de otra variante tampoco se cuele en esta. */
+  var key = bookNameKey(fileName);
   var owners = ["violines", "trompetas", "armonias"].filter(function(o){
-    return o !== v && sets[o].indexOf(fileName) >= 0;
+    return o !== v && sets[o].some(function(fn){ return bookNameKey(fn) === key; });
   });
   return owners.length ? owners[0] : "";
 }
@@ -4059,13 +4333,17 @@ function generateVariantSongs(pdf, code, bookName, statusEl){
         }).then(function(title){
           title = (title || "").trim();
           var last = songs[songs.length - 1];
-          if (title && last && last.t === title){ last.p.push(pn); }
+          /* La misma canción en varias hojas es UNA entrada: si la hoja
+             siguiente trae el mismo título (aunque varíe en acentos o
+             mayúsculas), se suma a su rango en vez de salir otra vez. */
+          if (title && last && !isUntitledTitle(last.t) && norm(last.t) === norm(title) &&
+              last.p[last.p.length - 1] === pn - 1){ last.p.push(pn); }
           else if (title){ songs.push({ t: title, b: code, bl: bookName, p: [pn] }); }
           else { songs.push({ t: bookName + (total > 1 ? " · hoja " + pn : ""), b: code, bl: bookName, p: [pn] }); }
         });
       })(n);
     }
-    return chain.then(function(){ return songs; });
+    return chain.then(function(){ return consolidateSongPages(songs, true); });
   });
 }
 function processVariantFiles(fileList, statusEl, opts){
@@ -4105,7 +4383,36 @@ function processVariantFiles(fileList, statusEl, opts){
            por Ivan; se reemplaza en su sitio (mismo código) aunque
            cambie el nº de hojas, en vez de saltarlo como duplicado. */
         var existing = null;
-        VAR_BOOKS[v].forEach(function(b){ if (b.fileName === file.name) existing = b; });
+        /* v56 prevención: al guardar desde la carpeta, el libro queda
+           ligado a su fila esperada aunque el nombre traiga una
+           variación menor (espacio antes de .pdf, acentos, guiones):
+           se reemplaza en su sitio el ya guardado de esa fila, en vez
+           de crear una segunda copia que el panel no emparejaba. */
+        VAR_BOOKS[v].forEach(function(b){
+          if (bookNameKey(b.fileName || b.name) === bookNameKey(file.name) && !isDuplicateBook(v, b)) existing = b;
+        });
+        if (!existing) VAR_BOOKS[v].forEach(function(b){
+          if (bookNameKey(b.fileName || b.name) === bookNameKey(file.name)) existing = b;
+        });
+        if (!existing && typeof EXPECTED_VARIANT_BOOKS !== "undefined"){
+          (EXPECTED_VARIANT_BOOKS[v] || []).forEach(function(exp){
+            if (existing) return;
+            if (expectedBookMatchScore(exp, file.name, total) > 0){
+              VAR_BOOKS[v].forEach(function(b){
+                if (!existing && !isDuplicateBook(v, b) &&
+                    expectedBookMatchScore(exp, b.fileName || b.name, b.pages) > 0) existing = b;
+              });
+            } else {
+              (exp.parts || []).forEach(function(fn, i){
+                if (existing || !expectedPartMatchScore(exp, i, file.name, total)) return;
+                VAR_BOOKS[v].forEach(function(b){
+                  if (!existing && !isDuplicateBook(v, b) &&
+                      expectedPartMatchScore(exp, i, b.fileName || b.name, b.pages) > 0) existing = b;
+                });
+              });
+            }
+          });
+        }
         if (existing && isMisaBaseDuplicate(v, existing)) existing = null;
         if (!existing && wouldDuplicateBook(v, file.name, total)){
           try{ pdf.destroy(); }catch(e){}
@@ -4117,7 +4424,7 @@ function processVariantFiles(fileList, statusEl, opts){
         function upsertBook(extra){
           if (existing){
             VAR_SONGS[v] = VAR_SONGS[v].filter(function(sg){ return sg.b !== code; });
-            existing.pages = total; existing.name = bookName;
+            existing.pages = total; existing.name = bookName; existing.fileName = file.name;
             if (typeof extra !== "undefined") existing.extra = extra;
             delete LOCAL_PDF_DOCS[code];
             Object.keys(LOCAL_PAGE_CACHE).forEach(function(k){ if (k.indexOf(code + ":") === 0){ URL.revokeObjectURL(LOCAL_PAGE_CACHE[k]); delete LOCAL_PAGE_CACHE[k]; } });
@@ -4134,7 +4441,7 @@ function processVariantFiles(fileList, statusEl, opts){
         var clean = (v === "armonias") ? armoniasCleanEntries(file.name, total) : (v === "trompetas") ? trompetasCleanEntries(file.name, total) : null;
         if (clean && !existing){
           var table = (v === "armonias") ? ARMONIAS_CLEAN_FILES : TROMPETAS_CLEAN_FILES;
-          table.forEach(function(f){ if (f.name === file.name && f.pages !== total) expectedPages = f.pages; });
+          table.forEach(function(f){ if (cleanFileMatches(f, file.name, total) && f.pages !== total) expectedPages = f.pages; });
           if (expectedPages) modifiedNames.push("«" + file.name + "» se guardó con " + total + " hojas y el índice esperaba " + expectedPages + (total < expectedPages ? ": revisa las últimas canciones de ese libro" : " (hojas agregadas por ti)"));
         }
         if (clean){
@@ -4821,7 +5128,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v29";
+var APP_CACHE = "mg-app-ind-v30";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
