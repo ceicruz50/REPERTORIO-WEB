@@ -375,6 +375,7 @@
       <button class="btn-add-mini" id="btn-setlists-index" type="button">Setlists</button>
       <button class="btn-add-mini hidden" id="btn-chords-index" type="button">Diccionario de acordes</button>
       <button class="btn-add-mini" id="btn-editor-index" type="button">Editor</button>
+      <button class="btn-add-mini" id="btn-extra-toggle" type="button" aria-pressed="true">Repertorio extra: activado</button>
     </div>
   </div>
   <div class="listwrap" id="song-list"></div>
@@ -818,11 +819,48 @@ function setEditorState(s, state){
   lsSet("mg_editor_v1", EDITOR_STATE);
   bumpEditorVersion();
 }
+/* Repertorio extra (aprobado 17 dic 2026): el repertorio de la
+   agrupacion es el manuscrito escaneado + Misa. Extra = Tequila Brass,
+   Javier Solis, Papeles Actualizados, Libros Nuevos, Otros nuevas y,
+   en Armonias, los Libros extra. Interruptor en el Menu, guardado por
+   equipo, activado por defecto. Desactivado no aparece en busqueda,
+   lista, letras ni pestanas; favoritas/setlists no se borran. */
+var EXTRA_ON = true;
+try{ EXTRA_ON = lsGet("mg_repertorio_extra_v1", true) !== false; }catch(e){}
+var EXTRA_VIOLIN_CODES = ["PAP_V", "LN_V", "JSV", "TB_V", "ON_V"];
+var EXTRA_PHRASES = ["tequila brass", "javier solis", "papeles actualizados",
+  "libros nuevos", "otros nuevas", "raul castillo", "repertorio otros", "libros extra"];
+function isExtraBook(v, b){
+  if (!b) return false;
+  if (v === "violines") return EXTRA_VIOLIN_CODES.indexOf(b.code) >= 0;
+  var name = b.fileName || b.name || "";
+  var key = (typeof bookNameKey === "function") ? bookNameKey(name) : norm(name);
+  for (var i = 0; i < EXTRA_PHRASES.length; i++)
+    if (key.indexOf(EXTRA_PHRASES[i]) >= 0) return true;
+  if (typeof variantBookInfo === "function"){
+    var info = variantBookInfo(v, b);
+    if (info.group === "otros" || info.group === "extra" || info.group === "unknown") return true;
+  }
+  return false;
+}
+function isExtraSong(s, v){
+  v = v || (typeof songVariantOf === "function" ? songVariantOf(s) : currentVariant);
+  if (v === "violines") return EXTRA_VIOLIN_CODES.indexOf(s.b) >= 0;
+  if (s.b === "MISA_T") return false;
+  var books = (typeof VAR_BOOKS !== "undefined" && VAR_BOOKS[v]) || [];
+  for (var i = 0; i < books.length; i++)
+    if (books[i].code === s.b) return isExtraBook(v, books[i]);
+  var key = (typeof bookNameKey === "function") ? bookNameKey(s.bl || "") : norm(s.bl || "");
+  for (var j = 0; j < EXTRA_PHRASES.length; j++)
+    if (key.indexOf(EXTRA_PHRASES[j]) >= 0) return true;
+  return false;
+}
+function extraVisible(s, v){ return EXTRA_ON || !isExtraSong(s, v); }
 function visibleSongs(v){
-  var key = v + "|" + CATALOG_VERSION + "|" + EDITOR_VERSION + "|" +
+  var key = v + "|" + CATALOG_VERSION + "|" + EDITOR_VERSION + "|" + (EXTRA_ON ? 1 : 0) + "|" +
     ((VAR_SONGS[v] || []).length) + "|" + ((VAR_BOOKS[v] || []).length);
   if (VISIBLE_CACHE[key]) return VISIBLE_CACHE[key];
-  var out = variantSongs(v).filter(isSongVisible);
+  var out = variantSongs(v).filter(function(s){ return isSongVisible(s) && extraVisible(s, v); });
   VISIBLE_CACHE = {}; VISIBLE_CACHE[key] = out;
   return out;
 }
@@ -1434,9 +1472,10 @@ function bookChipDefs(v, books){
   var defs = [{ code: "", label: "Todos" }];
   if (v === "violines"){
     ["AD", "E", "L", "PZ", "MISA_V", "JSV", "TB_V"].forEach(function(code){
+      if (!EXTRA_ON && EXTRA_VIOLIN_CODES.indexOf(code) >= 0) return;
       defs.push({ code: code, label: BOOK_SHORT_LABELS[code] });
     });
-    defs.push({ code: "__otros__", label: "Otros" });
+    if (EXTRA_ON) defs.push({ code: "__otros__", label: "Otros" });
     var nSinV = untitledSongs(v).length;
     if (nSinV) defs.push({ code: "__sintitulo__", label: "Sin título (" + nSinV + ")" });
     return defs;
@@ -1446,6 +1485,7 @@ function bookChipDefs(v, books){
   var dupCodes = duplicateBookCodes(v);
   (books || []).forEach(function(b, i){
     if (dupCodes.indexOf(b.code) >= 0) return;
+    if (!EXTRA_ON && isExtraBook(v, b)) return;
     var info = variantBookInfo(v, b);
     var item = { code: b.code, label: info.label, rank: info.rank, at: i };
     if (info.group === "otros") hasOtros = true;
@@ -1660,12 +1700,12 @@ function applyVariant(v){
   var nSongs, nPages, nBooks;
   if (v === "violines"){
     nSongs = visibleSongs(v).length;
-    nPages = TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + (BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.ON_V || 0);
-    nBooks = VIOLIN_BOOK_CODES.length;
+    nPages = TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + (EXTRA_ON ? ((BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.ON_V || 0)) : 0);
+    nBooks = EXTRA_ON ? VIOLIN_BOOK_CODES.length : 5;
   } else {
     nSongs = visibleSongs(v).length;
     var dupC = duplicateBookCodes(v);
-    var ownBooks = VAR_BOOKS[v].filter(function(b){ return dupC.indexOf(b.code) === -1; });
+    var ownBooks = VAR_BOOKS[v].filter(function(b){ return dupC.indexOf(b.code) === -1 && (EXTRA_ON || !isExtraBook(v, b)); });
     nPages = ownBooks.reduce(function(a, b){ return a + (b.pages || 0); }, 0) + (v === "trompetas" ? (BOOK_PAGES.MISA_T || 0) : 0);
     nBooks = ownBooks.length + (v === "trompetas" ? 1 : 0);
   }
@@ -1787,7 +1827,7 @@ function scoreSong(s, q, prep){
 }
 function searchSongs(qRaw, letter, book){
   var q = norm(qRaw);
-  var cacheKey = currentVariant + "|" + CATALOG_VERSION + "|" + EDITOR_VERSION + "|" + q + "|" + (letter || "") + "|" + (book || "") + "|" + (activeMisaPart || "");
+  var cacheKey = currentVariant + "|" + CATALOG_VERSION + "|" + EDITOR_VERSION + "|" + (EXTRA_ON ? 1 : 0) + "|" + q + "|" + (letter || "") + "|" + (book || "") + "|" + (activeMisaPart || "");
   if (SEARCH_CACHE[cacheKey]) return SEARCH_CACHE[cacheKey];
   var out = [];
   var list = activeSongs();
@@ -1992,7 +2032,13 @@ function renderIndex(){
      searchSongs): no se borra la pestaña/letra activa, para que al
      limpiar la búsqueda se regrese a la vista anterior. */
   var results = searchSongs(q, activeLetter, activeBook);
-  if (favOnly && !q) results = results.filter(function(s){ return isFavSong(s); });
+  if (favOnly && !q){
+    results = results.filter(function(s){ return isFavSong(s); });
+    /* Favoritas extra siguen abriendo aunque el extra este apagado. */
+    if (!EXTRA_ON) variantSongs(currentVariant).forEach(function(s){
+      if (isSongVisible(s) && isExtraSong(s, currentVariant) && isFavSong(s) && results.indexOf(s) < 0) results.push(s);
+    });
+  }
   listEl.innerHTML = "";
   var scopeTotal = q ? results.length : (activeBook ? bookSongs(activeBook).length : activeSongs().length);
   if (!q && activeMisaPart) scopeTotal = activeSongs().filter(function(s){ return s.b === activeBook && s.mp === activeMisaPart; }).length;
@@ -2015,7 +2061,7 @@ function renderIndex(){
       listEl.appendChild(jump);
     }
   }
-  var addedMatches = (typeof ADDED_ENTRIES !== "undefined" && (q || activeBook !== "__sintitulo__")) ? addedSearch(q, q ? "" : activeLetter) : [];
+  var addedMatches = (typeof ADDED_ENTRIES !== "undefined" && (q || activeBook !== "__sintitulo__") && (EXTRA_ON || favOnly)) ? addedSearch(q, q ? "" : activeLetter) : [];
   if (favOnly && !q) addedMatches = addedMatches.filter(function(e){ return isFavAdded(e); });
   if (q) countEl.textContent = (results.length + addedMatches.length) + ((results.length + addedMatches.length) === 1 ? " canción encontrada" : " canciones encontradas") + " en " + scopeLabel;
   else if (favOnly) countEl.textContent = "Tus favoritas: " + (results.length + addedMatches.length) + " · abre una partitura y márcala desde el botón ••• de la esquina inferior";
@@ -2524,7 +2570,7 @@ var qsInput = document.getElementById("qs-input");
 var qsList = document.getElementById("qs-list");
 function renderQS(){
   var results = searchSongs(qsInput.value, "");
-  var addedMatches = (typeof ADDED_ENTRIES !== "undefined") ? addedSearch(qsInput.value, "") : [];
+  var addedMatches = (typeof ADDED_ENTRIES !== "undefined" && EXTRA_ON) ? addedSearch(qsInput.value, "") : [];
   qsList.innerHTML = "";
   if (!results.length && !addedMatches.length){
     var em = document.createElement("div");
@@ -4510,7 +4556,7 @@ function editorMatches(s, q){
 function renderEditor(){
   var wrap = document.getElementById("ed-list");
   var q = document.getElementById("ed-search").value || "";
-  var all = variantSongs(currentVariant).slice().sort(compareSongsAlpha);
+  var all = variantSongs(currentVariant).filter(function(s){ return extraVisible(s, currentVariant); }).slice().sort(compareSongsAlpha);
   var hidden = all.filter(isEditorHidden).length;
   var deleted = all.filter(isEditorDeleted).length;
   document.getElementById("ed-count").textContent =
@@ -4591,6 +4637,22 @@ function renderEditor(){
   }
 }
 document.getElementById("btn-editor-index").addEventListener("click", openEditor);
+function syncExtraToggle(){
+  var b = document.getElementById("btn-extra-toggle");
+  if (!b) return;
+  b.textContent = "Repertorio extra: " + (EXTRA_ON ? "activado" : "desactivado");
+  b.setAttribute("aria-pressed", EXTRA_ON ? "true" : "false");
+}
+function setRepertorioExtra(on){
+  EXTRA_ON = !!on;
+  lsSet("mg_repertorio_extra_v1", EXTRA_ON);
+  bumpEditorVersion();
+  syncExtraToggle();
+  applyVariant(currentVariant);
+  if (typeof viewIndex !== "undefined" && viewIndex && !viewIndex.classList.contains("hidden")) renderIndex();
+}
+document.getElementById("btn-extra-toggle").addEventListener("click", function(){ setRepertorioExtra(!EXTRA_ON); });
+syncExtraToggle();
 document.getElementById("btn-ed-close").addEventListener("click", closeEditor);
 document.getElementById("editor").addEventListener("click", function(e){ if (e.target === this) closeEditor(); });
 var edSearchTimer = null;
@@ -5128,7 +5190,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v30";
+var APP_CACHE = "mg-app-ind-v31";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
@@ -5244,7 +5306,8 @@ refreshOfflinePill();
 /* arranque */
 /* arranque: contadores de la portada para la variante activa (Violines al abrir) */
 document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
-document.getElementById("stat-pages").textContent = (TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + (BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.ON_V || 0)) + " páginas";
+document.getElementById("stat-pages").textContent = (TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + (EXTRA_ON ? ((BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.ON_V || 0)) : 0)) + " páginas";
+document.getElementById("stat-books").textContent = (EXTRA_ON ? VIOLIN_BOOK_CODES.length : 5) + " libros";
 renderBookChips();
 renderLetterChips();
 show("cover");
