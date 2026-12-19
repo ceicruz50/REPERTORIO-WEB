@@ -100,7 +100,7 @@
   #view-viewer{ position:fixed; inset:0; background:#000; z-index:50; }
   .vstage{ position:absolute; inset:0; overflow:hidden; touch-action:none; background:#000; }
   .vstage img{ position:absolute; left:50%; top:50%; max-width:none; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; -webkit-touch-callout:none; transform-origin:center center; background:#fff; box-shadow:0 0 0 1px rgba(255,255,255,.06); }
-  .vstage .loading{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:15px; font-weight:300; letter-spacing:.04em; }
+  .vstage .loading{ position:absolute; inset:0; display:flex; pointer-events:none; align-items:center; justify-content:center; color:var(--muted); font-size:15px; font-weight:300; letter-spacing:.04em; }
   .chrome{ transition:opacity .35s ease; }
   #view-viewer.ui-hidden .chrome{ opacity:0; pointer-events:none; }
   .vbar{ position:absolute; top:0; left:0; right:0; z-index:20; display:flex; align-items:center; gap:6px; background:linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.28) 70%, transparent); padding:calc(6px + var(--sat)) 8px 10px; overflow-x:auto; scrollbar-width:none; }
@@ -322,7 +322,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v22</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v32</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -1890,6 +1890,17 @@ function scrollIndexTop(){
   window.scrollTo(0, 0);
 }
 function show(view, keepScroll){
+  /* v32 anti-atasco: todo cambio de vista arranca con el gesto limpio
+     (sin punteros huérfanos ni toque simple pendiente de la vista
+     anterior) y sin foco fantasma en un campo oculto, que dejaba el
+     pedal/teclado muerto al volver al visor. */
+  if (typeof resetViewerGesture === "function") resetViewerGesture(false);
+  if (view === "viewer"){
+    var ae = document.activeElement;
+    if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT")){
+      try{ ae.blur(); }catch(e){}
+    }
+  }
   viewCover.classList.toggle("hidden", view !== "cover");
   viewIndex.classList.toggle("hidden", view !== "index");
   viewViewer.classList.toggle("hidden", view !== "viewer");
@@ -2187,6 +2198,8 @@ var vSub = document.getElementById("v-sub");
 
 var cur = { song:null, pageIdx:0, page:1, book:"AD", raw:false };
 var zoom = { scale:1, tx:0, ty:0, rot:0 };
+var viewerLoadSeq = 0;  /* v32: solo la última hoja pedida puede pintarse */
+var preloadTimer = null;
 var wakeLock = null;
 
 function requestWake(){
@@ -2220,12 +2233,31 @@ function applyZoom(){
   vImg.style.top = (r.height/2) + "px";
 }
 function loadPageImage(book, p, after){
+  /* v32 anti-atasco: cada hoja pedida lleva número de secuencia. Antes,
+     al hojear rápido, un render viejo que terminaba tarde pintaba la
+     hoja anterior, reseteaba el zoom y apagaba el «Cargando» de la hoja
+     nueva: parecía que ya no pasaba de página. Ahora lo viejo se ignora,
+     los renders en cola de hojas ya superadas se cancelan y un aviso de
+     seguridad aparece si la hoja tarda demasiado (sin bloquear gestos:
+     se puede seguir deslizando). */
+  var seq = ++viewerLoadSeq;
+  if (typeof cancelQueuedPageRenders === "function"){
+    cancelQueuedPageRenders("viewer");
+    cancelQueuedPageRenders("preload");
+  }
   vLoading.style.display = "flex";
   vLoading.textContent = "Cargando hoja…";
   vImg.style.visibility = "hidden";
+  var loadTimer = setTimeout(function(){
+    if (seq === viewerLoadSeq){
+      vLoading.textContent = "La hoja está tardando en abrir. Puedes deslizar a otra hoja o volver a la lista; no hace falta cerrar la app.";
+    }
+  }, 12000);
   function showSrc(src){
     var img = new Image();
     img.onload = function(){
+      clearTimeout(loadTimer);
+      if (seq !== viewerLoadSeq) return; /* hoja ya superada */
       vImg.src = img.src;
       vLoading.style.display = "none";
       vImg.style.visibility = "visible";
@@ -2235,6 +2267,8 @@ function loadPageImage(book, p, after){
       preloadNeighbors();
     };
     img.onerror = function(){
+      clearTimeout(loadTimer);
+      if (seq !== viewerLoadSeq) return;
       vLoading.textContent = "No se pudo cargar la hoja. Inténtalo de nuevo.";
     };
     img.src = src;
@@ -2247,9 +2281,11 @@ function loadPageImage(book, p, after){
   vLoading.textContent = (typeof hasLocalBook === "function" && hasLocalBook(book))
     ? "Abriendo desde tu PDF guardado…"
     : "Cargando hoja desde el libro…";
-  renderBookPage(book, p).then(function(url){ showSrc(url); }).catch(function(){
+  renderBookPage(book, p, false, "viewer").then(function(url){ showSrc(url); }).catch(function(err){
+    clearTimeout(loadTimer);
+    if (seq !== viewerLoadSeq || (err && err.superseded)) return;
     if (typeof hasLocalBook === "function" && hasLocalBook(book)){
-      vLoading.textContent = "No se pudo abrir la hoja desde el PDF guardado de " + (BOOK_LABELS[book] || book) + ".";
+      vLoading.textContent = "No se pudo abrir la hoja desde el PDF guardado de " + (BOOK_LABELS[book] || book) + ". Desliza a otra hoja o vuelve a intentarlo.";
     } else if (!DRIVE_BOOK_URLS[book]){
       vLoading.textContent = "Este libro se abre desde el PDF guardado en este equipo: elige el PDF de " + (BOOK_LABELS[book] || "Misa") + " una vez en «Libros sin internet» y queda guardado.";
       if (typeof promptMissingBook === "function") promptMissingBook(book);
@@ -2262,6 +2298,7 @@ function loadPageImage(book, p, after){
   });
 }
 function setSongPage(s, idx){
+  if (typeof resetViewerGesture === "function") resetViewerGesture(false);
   curAdded = null;
   cur.raw = false;
   cur.song = s;
@@ -2273,6 +2310,7 @@ function setSongPage(s, idx){
   updateViewerBar();
 }
 function setRawPage(book, p){
+  if (typeof resetViewerGesture === "function") resetViewerGesture(false);
   curAdded = null;
   cur.raw = true;
   cur.book = book;
@@ -2340,19 +2378,23 @@ function updateViewerBar(){
   }
 }
 function preloadNeighbors(){
+  if (preloadTimer){ clearTimeout(preloadTimer); preloadTimer = null; }
   if (curAdded || !cur.song) return;
   var s = cur.song;
   if (REPLACEMENTS[s.idx]) return; /* las hojas sustituidas ya están en memoria */
   /* Solo se precarga la hoja siguiente y con un respiro: precargar las dos
      hojas vecinas a la vez obligaba a Safari a renderizar tres páginas de
-     PDF al mismo tiempo y en el iPad eso agotaba la memoria del visor. */
+     PDF al mismo tiempo y en el iPad eso agotaba la memoria del visor.
+     v32: la precarga se cancela al navegar y va en segundo plano en la
+     cola de renders, nunca por delante de la hoja que se está abriendo. */
   var i = cur.pageIdx + 1;
   if (i < 0 || i >= effLen(s)) return;
-  var book = s.b, p = s.p[i], songIdx = s.idx;
-  setTimeout(function(){
+  var book = s.b, p = s.p[i], songIdx = s.idx, fromIdx = cur.pageIdx;
+  preloadTimer = setTimeout(function(){
+    preloadTimer = null;
     if (viewViewer.classList.contains("hidden")) return;
-    if (!cur.song || cur.song.idx !== songIdx) return;
-    renderBookPage(book, p).catch(function(){});
+    if (!cur.song || cur.song.idx !== songIdx || cur.pageIdx !== fromIdx || cur.book !== book) return;
+    renderBookPage(book, p, true, "preload").catch(function(){});
   }, 450);
 }
 function openSong(s, idx){
@@ -2396,7 +2438,77 @@ document.getElementById("btn-zoom-out").addEventListener("click", function(){ zo
 var pointers = new Map();
 var pinchStart = null, dragStart = null, lastTap = 0, moved = false, tapTimer = null;
 var lastPointerDownAt = 0;      /* para no duplicar gesto pointer+touch */
-var ignoredTouches = new Set(); /* toques que ya atiende Pointer Events */
+var ignoredTouches = new Map(); /* id -> hora; v32: antes era un Set sin
+   caducidad: si Safari perdía un touchend, ese identifier (que se reusa)
+   quedaba ignorado para siempre y el respaldo touch moría. */
+/* v32 anti-atasco (Ivan, Trompetas iPad: «pasa bien pero después de un
+   rato ya no pasa y hay que cerrar/reabrir»): la causa raíz era un
+   puntero huérfano. Si Safari se quedaba un pointerup/pointercancel
+   (gesto del sistema, palma, aviso, gestureend), ese puntero vivía para
+   siempre en el mapa: cada toque nuevo se contaba como segundo dedo
+   (pellizco, dragStart=null) y al soltar quedaba 1 puntero, así que
+   endGesture nunca actuaba. Deslizar y toques laterales morían hasta
+   cerrar la app, que era lo único que limpiaba el mapa. Corrección:
+   cada gesto nuevo arranca limpio — punteros viejos se barren, hay
+   watchdog de seguridad, lostpointercapture/blur/visibility/gestureend
+   limpian el estado, los dedos extra se ignoran, al soltar un dedo del
+   pellizco el otro se rearma, y cualquier error al pasar de hoja deja
+   el estado limpio en vez de pegado. */
+var gestureWatchdog = null, snapTimer = null, lastGestureActivity = 0, gestureSeq = 0;
+var GESTURE_STALE_MS = 8000;
+function clearSnapTransition(){
+  if (snapTimer){ clearTimeout(snapTimer); snapTimer = null; }
+  if (typeof vImg !== "undefined" && vImg && vImg.style) vImg.style.transition = "";
+}
+function armGestureWatchdog(delay){
+  if (gestureWatchdog) clearTimeout(gestureWatchdog);
+  gestureWatchdog = setTimeout(function(){
+    gestureWatchdog = null;
+    var idle = Date.now() - lastGestureActivity;
+    if (pointers.size && idle < GESTURE_STALE_MS){
+      armGestureWatchdog(GESTURE_STALE_MS - idle + 50);
+      return;
+    }
+    if (pointers.size || dragStart || pinchStart) resetViewerGesture(true);
+  }, delay || (GESTURE_STALE_MS + 50));
+}
+function rearmDragFromRemaining(now){
+  var rest = Array.from(pointers.values())[0];
+  dragStart = rest ? { x:rest.x, y:rest.y, tx:zoom.tx, ty:zoom.ty, t:now } : null;
+  moved = true; /* viene de un pellizco: soltar no cuenta como toque */
+}
+function sweepStaleGesture(now){
+  var dropped = false;
+  pointers.forEach(function(pt, id){
+    if (now - pt.t > GESTURE_STALE_MS){ pointers.delete(id); dropped = true; }
+  });
+  ignoredTouches.forEach(function(t, id){
+    if (now - t > 2000) ignoredTouches.delete(id);
+  });
+  if (dropped && !pointers.size){ dragStart = null; pinchStart = null; moved = false; }
+  else if (dropped && pointers.size === 1){ pinchStart = null; rearmDragFromRemaining(now); }
+  return dropped;
+}
+function resetViewerGesture(snap){
+  gestureSeq = (gestureSeq || 0) + 1;
+  if (tapTimer){ clearTimeout(tapTimer); tapTimer = null; }
+  if (gestureWatchdog){ clearTimeout(gestureWatchdog); gestureWatchdog = null; }
+  if (typeof preloadTimer !== "undefined" && preloadTimer){ clearTimeout(preloadTimer); preloadTimer = null; }
+  if (typeof pointers !== "undefined" && pointers){
+    pointers.forEach(function(pt, id){
+      if (typeof id === "number"){ try{ vStage.releasePointerCapture(id); }catch(e){} }
+    });
+    pointers.clear();
+  }
+  if (typeof ignoredTouches !== "undefined" && ignoredTouches) ignoredTouches.clear();
+  pinchStart = null; dragStart = null; moved = false; lastTap = 0;
+  clearSnapTransition();
+  if (snap) snapBackIfFit();
+}
+function safeStepViewer(dir){
+  try{ stepViewer(dir); }
+  catch(e){ resetViewerGesture(true); }
+}
 function viewerFitScale(){
   var r = vStage.getBoundingClientRect();
   var iw = vImg.naturalWidth || 1150, ih = vImg.naturalHeight || 1540;
@@ -2431,23 +2543,56 @@ function snapBackIfFit(){
   vImg.style.transition = "transform .22s ease";
   zoom.tx = 0; zoom.ty = 0;
   applyZoom();
-  setTimeout(function(){ vImg.style.transition = ""; }, 260);
+  if (snapTimer) clearTimeout(snapTimer);
+  snapTimer = setTimeout(function(){ snapTimer = null; vImg.style.transition = ""; }, 260);
   return true;
 }
+function hasPointerGesture(){
+  var found = false;
+  pointers.forEach(function(pt, id){ if (typeof id === "number") found = true; });
+  return found;
+}
 function beginGesture(id, x, y){
-  pointers.set(id, {x:x, y:y});
-  moved = false;
-  if (pointers.size === 1){
-    dragStart = {x:x, y:y, tx:zoom.tx, ty:zoom.ty, t:Date.now()};
+  var now = Date.now();
+  lastGestureActivity = now;
+  sweepStaleGesture(now);
+  clearSnapTransition(); /* agarrar la hoja cancela el regreso animado */
+  if (pointers.has(id)){
+    /* Mismo id sin pointerup previo: el gesto anterior está muerto. */
+    pointers.delete(id);
+    if (!pointers.size){ dragStart = null; pinchStart = null; moved = false; }
+  }
+  if (typeof id === "number"){
+    /* Pointer Events manda: si el respaldo touch ya había empezado este
+       mismo toque (orden de eventos al revés en algún Safari), se quita
+       para que no se cuente como segundo dedo/pellizco fantasma. */
+    var hadTouch = false;
+    pointers.forEach(function(pt, pid){
+      if (typeof pid === "string"){ pointers.delete(pid); hadTouch = true; }
+    });
+    if (hadTouch && !pointers.size){ dragStart = null; pinchStart = null; moved = false; }
+  }
+  if (pointers.size >= 2) return false; /* dedos extra: se ignoran, no atascan */
+  var fresh = pointers.size === 0;
+  pointers.set(id, { x:x, y:y, t:now });
+  if (fresh){
+    moved = false;
+    pinchStart = null;
+    dragStart = { x:x, y:y, tx:zoom.tx, ty:zoom.ty, t:now };
   } else if (pointers.size === 2){
     var pts = Array.from(pointers.values());
     pinchStart = { d: Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y), scale: zoom.scale };
     dragStart = null;
+    moved = true; /* pellizco: soltar no es toque ni doble toque */
   }
+  armGestureWatchdog();
+  return true;
 }
 function moveGesture(id, x, y){
   if (!pointers.has(id)) return;
-  pointers.set(id, {x:x, y:y});
+  var now = Date.now();
+  lastGestureActivity = now;
+  pointers.set(id, { x:x, y:y, t:now });
   if (pointers.size === 2 && pinchStart){
     var pts = Array.from(pointers.values());
     var d = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
@@ -2455,7 +2600,8 @@ function moveGesture(id, x, y){
     zoom.scale = Math.max(fit*0.5, Math.min(fit*6, pinchStart.scale * d / Math.max(30, pinchStart.d)));
     moved = true;
     applyZoom();
-  } else if (pointers.size === 1 && dragStart){
+  } else if (pointers.size === 1){
+    if (!dragStart) rearmDragFromRemaining(now);
     var dx = x - dragStart.x, dy = y - dragStart.y;
     if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
     zoom.tx = dragStart.tx + dx;
@@ -2464,16 +2610,29 @@ function moveGesture(id, x, y){
   }
 }
 function endGesture(id, x, y, cancelled){
-  var wasDrag = dragStart;
+  if (!pointers.has(id)) return; /* up tardío de un gesto ya limpiado */
+  var wasDrag = dragStart, wasMoved = moved;
   pointers.delete(id);
-  if (pointers.size < 2) pinchStart = null;
-  if (pointers.size === 0){
+  lastGestureActivity = Date.now();
+  try{
+    if (pointers.size === 1){
+      /* Se soltó un dedo del pellizco: el que queda se rearma como
+         arrastre desde donde está (antes quedaba muerto hasta soltar
+         todo, y si ese up se perdía, muerto para siempre). */
+      pinchStart = null;
+      rearmDragFromRemaining(Date.now());
+      armGestureWatchdog();
+      return;
+    }
+    if (pointers.size > 1){ pinchStart = null; return; }
+    pinchStart = null;
+    dragStart = null;
     if (cancelled){
-      if (wasDrag && moved) snapBackIfFit();
-    } else if (wasDrag && !moved){
+      if (wasDrag && wasMoved) snapBackIfFit();
+    } else if (wasDrag && !wasMoved){
       var now = Date.now();
       if (now - lastTap < 320){
-        clearTimeout(tapTimer);
+        clearTimeout(tapTimer); tapTimer = null;
         var fit = viewerFitScale();
         if (zoom.scale > fit * 1.05){ zoom.scale = fit; zoom.tx = 0; zoom.ty = 0; }
         else { zoom.scale = fit * 2.2; }
@@ -2484,18 +2643,21 @@ function endGesture(id, x, y, cancelled){
            pantalla (y la hoja no está ampliada), pasa de hoja. Se espera
            un instante por si es el primer toque de un doble toque. */
         lastTap = now;
-        var tapX = x;
+        var tapX = x, seq = gestureSeq;
         clearTimeout(tapTimer);
         tapTimer = setTimeout(function(){
+          tapTimer = null;
+          if (seq !== gestureSeq) return; /* ya se navegó/limpió */
           lastTap = 0;
+          if (typeof viewViewer !== "undefined" && viewViewer.classList.contains("hidden")) return;
           if (viewerZoomedIn()) return;
           var rT = vStage.getBoundingClientRect();
           var fx = (tapX - rT.left) / Math.max(1, rT.width);
-          if (fx < 0.3) stepViewer(-1);
-          else if (fx > 0.7) stepViewer(1);
+          if (fx < 0.3) safeStepViewer(-1);
+          else if (fx > 0.7) safeStepViewer(1);
         }, 330);
       }
-    } else if (wasDrag && moved){
+    } else if (wasDrag && wasMoved){
       /* Deslizar para cambiar de hoja, también con la hoja ampliada si el
          gesto es claro; al cargar la hoja nueva, fitZoom la deja a ajuste
          de pantalla. Si no pasa (o no hay hoja/canción siguiente), la
@@ -2504,35 +2666,61 @@ function endGesture(id, x, y, cancelled){
       var dir = swipeDirection(dx, dy, Date.now() - wasDrag.t, viewerZoomedIn());
       if (dir){
         var beforeTx = zoom.tx, beforeTy = zoom.ty;
-        stepViewer(dir);
+        safeStepViewer(dir);
         if (zoom.tx === beforeTx && zoom.ty === beforeTy) snapBackIfFit();
       } else {
         snapBackIfFit();
       }
     }
-    dragStart = null;
+  } finally {
+    /* Pase lo que pase (incluso un error al pasar de hoja), sin dedos
+       en pantalla no queda ningún bloqueo para el gesto siguiente. */
+    if (!pointers.size){
+      dragStart = null; pinchStart = null; moved = false;
+      if (gestureWatchdog){ clearTimeout(gestureWatchdog); gestureWatchdog = null; }
+    }
   }
 }
 vStage.addEventListener("pointerdown", function(e){
   if (e.target.closest("button")) return;
   lastPointerDownAt = Date.now();
-  try{ vStage.setPointerCapture(e.pointerId); }catch(err){}
-  beginGesture(e.pointerId, e.clientX, e.clientY);
+  if (beginGesture(e.pointerId, e.clientX, e.clientY)){
+    try{ vStage.setPointerCapture(e.pointerId); }catch(err){}
+  }
 });
 vStage.addEventListener("pointermove", function(e){
   moveGesture(e.pointerId, e.clientX, e.clientY);
 });
 vStage.addEventListener("pointerup", function(e){ endGesture(e.pointerId, e.clientX, e.clientY, false); });
 vStage.addEventListener("pointercancel", function(e){ endGesture(e.pointerId, e.clientX, e.clientY, true); });
+/* Si Safari retira la captura sin pointerup/cancel (gesto del sistema,
+   palma, aviso), el puntero se cierra aquí en vez de quedar huérfano.
+   Tras un pointerup normal también llega, pero ya no está en el mapa y
+   endGesture lo ignora. */
+vStage.addEventListener("lostpointercapture", function(e){
+  var pt = pointers.get(e.pointerId);
+  if (pt) endGesture(e.pointerId, pt.x, pt.y, true);
+});
+vStage.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+/* El gesto nativo de Safari (pellizco) termina aquí: si se quedó algún
+   puntero sin su up, se limpia. El zoom propio ya se aplicó en los move. */
+vStage.addEventListener("gestureend", function(e){
+  e.preventDefault();
+  resetViewerGesture(true);
+});
 /* Respaldo touch: solo actúa si Pointer Events no atendió el gesto. En
    equipos con ambos, pointerdown llega antes que touchstart y el toque
-   se marca ignorado, así nunca hay doble paso de hoja. */
+   se marca ignorado (con caducidad), así nunca hay doble paso de hoja.
+   v32: el segundo dedo touch SÍ entra (pellizco touch); antes
+   «pointers.size > 0» lo marcaba ignorado y el pellizco touch no existía. */
 vStage.addEventListener("touchstart", function(e){
   if (e.target.closest("button")) return;
-  var pointerActive = pointers.size > 0 || (Date.now() - lastPointerDownAt < 700);
+  var now = Date.now();
+  sweepStaleGesture(now);
+  var pointerActive = hasPointerGesture() || (now - lastPointerDownAt < 700);
   for (var i = 0; i < e.changedTouches.length; i++){
     var t = e.changedTouches[i];
-    if (pointerActive){ ignoredTouches.add(t.identifier); continue; }
+    if (pointerActive){ ignoredTouches.set(t.identifier, now); continue; }
     beginGesture("t" + t.identifier, t.clientX, t.clientY);
   }
   if (!pointerActive && e.cancelable) e.preventDefault();
@@ -2558,11 +2746,30 @@ vStage.addEventListener("touchend", function(e){ endTouch(e, false); });
 vStage.addEventListener("touchcancel", function(e){ endTouch(e, true); });
 vStage.addEventListener("wheel", function(e){
   e.preventDefault();
-  zoomBy(e.deltaY < 0 ? 1.12 : 1/1.12);
+  try{ zoomBy(e.deltaY < 0 ? 1.12 : 1/1.12); }catch(err){ resetViewerGesture(false); }
 }, {passive:false});
-window.addEventListener("resize", function(){
-  if (!viewViewer.classList.contains("hidden")) applyZoom();
-});
+if (typeof window !== "undefined" && window.addEventListener){
+  window.addEventListener("resize", function(){
+    /* Rotación/cambio de tamaño: las coordenadas del gesto ya no valen y
+       la hoja a ajuste de pantalla se reescala. Antes solo applyZoom:
+       tras rotar, la escala vieja quedaba «ampliada» frente al nuevo
+       ajuste y los toques laterales dejaban de pasar de hoja. */
+    resetViewerGesture(false);
+    if (typeof viewViewer !== "undefined" && !viewViewer.classList.contains("hidden")){
+      if (viewerZoomedIn()) applyZoom();
+      else if (typeof fitZoom === "function") fitZoom();
+      else applyZoom();
+    }
+  });
+  window.addEventListener("orientationchange", function(){ resetViewerGesture(false); });
+  window.addEventListener("blur", function(){ resetViewerGesture(true); });
+  window.addEventListener("pagehide", function(){ resetViewerGesture(false); });
+}
+if (typeof document !== "undefined" && document.addEventListener){
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden) resetViewerGesture(true);
+  });
+}
 
 /* ---------- búsqueda rápida (esquina del visor) ---------- */
 var qsEl = document.getElementById("quicksearch");
@@ -2594,7 +2801,7 @@ function openQS(){
   renderQS();
   setTimeout(function(){ qsInput.focus({preventScroll:true}); }, 60);
 }
-function closeQS(){ qsEl.classList.add("hidden"); }
+function closeQS(){ qsEl.classList.add("hidden"); try{ qsInput.blur(); }catch(e){} }
 document.getElementById("btn-quicksearch").addEventListener("click", openQS);
 document.getElementById("btn-qs-close").addEventListener("click", closeQS);
 qsEl.addEventListener("click", function(e){ if (e.target === qsEl) closeQS(); });
@@ -2619,12 +2826,26 @@ document.addEventListener("keydown", function(e){
   if (!viewViewer.classList.contains("hidden") && qsEl.classList.contains("hidden")){
     var ae = document.activeElement;
     var typing = !!(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable));
+    /* v32: foco fantasma en un campo ya oculto (búsqueda rápida, buscador
+       del índice) dejaba el pedal muerto para siempre. Si el campo está
+       oculto, no se está escribiendo: se suelta el foco y el pedal pasa. */
+    if (typing && ae.closest && ae.closest(".hidden")){
+      try{ ae.blur(); }catch(e){}
+      typing = false;
+    }
     var dialogOpen = !etEl.classList.contains("hidden") || !document.getElementById("addbook").classList.contains("hidden") || !document.getElementById("localdb").classList.contains("hidden") || !document.getElementById("confirm-delete").classList.contains("hidden") || !document.getElementById("setlists").classList.contains("hidden") || !document.getElementById("setlist-pick").classList.contains("hidden");
     if (!typing && !dialogOpen){
       var pedalFwd = e.key === "PageDown" || e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " " || e.key === "Spacebar" || e.key === "Enter";
       var pedalBack = e.key === "PageUp" || e.key === "ArrowLeft" || e.key === "ArrowUp";
-      if (pedalFwd){ e.preventDefault(); showChrome(); stepViewer(1); }
-      else if (pedalBack){ e.preventDefault(); showChrome(); stepViewer(-1); }
+      if (pedalFwd || pedalBack){
+        e.preventDefault();
+        /* Un botón con foco (Escenario, pantalla completa…) no debe
+           reactivarse con el Enter/espacio del pedal. */
+        if (ae && ae.tagName === "BUTTON"){ try{ ae.blur(); }catch(err){} }
+        showChrome();
+        resetViewerGesture(false);
+        safeStepViewer(pedalFwd ? 1 : -1);
+      }
     }
   }
   if (e.key === "/" && viewViewer.classList.contains("hidden") && !viewIndex.classList.contains("hidden")){
@@ -2816,11 +3037,17 @@ document.getElementById("btn-edit-title-viewer").addEventListener("click", funct
   else if (cur.song){ openEditTitle({ song: cur.song }); }
 });
 function loadViewerImage(src, barFn){
+  var seq = ++viewerLoadSeq;
+  if (typeof cancelQueuedPageRenders === "function"){
+    cancelQueuedPageRenders("viewer");
+    cancelQueuedPageRenders("preload");
+  }
   vLoading.style.display = "flex";
   vLoading.textContent = "Cargando hoja…";
   vImg.style.visibility = "hidden";
   var img = new Image();
   img.onload = function(){
+    if (seq !== viewerLoadSeq) return;
     vImg.src = img.src;
     vLoading.style.display = "none";
     vImg.style.visibility = "visible";
@@ -2828,7 +3055,10 @@ function loadViewerImage(src, barFn){
     fitZoom();
     if (barFn) barFn();
   };
-  img.onerror = function(){ vLoading.textContent = "No se pudo cargar la hoja."; };
+  img.onerror = function(){
+    if (seq !== viewerLoadSeq) return;
+    vLoading.textContent = "No se pudo cargar la hoja.";
+  };
   img.src = src;
 }
 function updateAddedBar(){
@@ -2840,6 +3070,7 @@ function updateAddedBar(){
   vSub.textContent = e.book.title + " · hoja " + (idx + 1) + " de " + e.book.pages.length;
 }
 function openAddedPage(e){
+  if (typeof resetViewerGesture === "function") resetViewerGesture(false);
   rememberIndexScroll();
   curAdded = e;
   show("viewer");
@@ -3723,6 +3954,29 @@ function otherVariantBookFile(v, fileName){
 var LOCAL_BOOKS = {};       /* código -> {name, size, pages, savedAt} */
 var LOCAL_BLOBS_MEM = {};   /* código -> Blob (respaldo en memoria si IndexedDB no está disponible) */
 var LOCAL_PDF_DOCS = {};    /* código -> Promise del documento pdf.js */
+var PDF_DOC_LRU = [];       /* v32: documentos pdf.js abiertos, máx. 3 */
+var PDF_DOC_MAX = 3;
+function touchPdfDoc(kind, code){
+  /* Antes cada libro abierto dejaba su documento pdf.js (con el PDF en
+     memoria) vivo para siempre: tras hojear muchos libros de Trompetas
+     el iPad se quedaba sin memoria y la hoja ya no abría hasta cerrar.
+     Ahora se conservan los 3 últimos y el resto se cierra (destroy);
+     al volver a ese libro se reabre desde el PDF guardado/Drive. */
+  var k = kind + "\n" + code;
+  var i = PDF_DOC_LRU.indexOf(k);
+  if (i !== -1) PDF_DOC_LRU.splice(i, 1);
+  PDF_DOC_LRU.push(k);
+  while (PDF_DOC_LRU.length > PDF_DOC_MAX){
+    var old = PDF_DOC_LRU.shift();
+    if (old === k) break;
+    var cut = old.indexOf("\n");
+    var map = old.slice(0, cut) === "L" ? LOCAL_PDF_DOCS : REMOTE_PDF_DOCS;
+    var oldCode = old.slice(cut + 1);
+    var pr = map[oldCode];
+    delete map[oldCode];
+    if (pr && pr.then) pr.then(function(pdf){ try{ pdf.destroy(); }catch(e){} }, function(){});
+  }
+}
 var LOCAL_PAGE_CACHE = {};  /* "AD:12" -> objectURL de la hoja ya renderizada */
 var LOCAL_PAGE_ORDER = [];
 var ldbTargetBook = "";
@@ -3861,6 +4115,7 @@ function detectBookCode(fileName){
   return null;
 }
 function getLocalPdfDoc(code){
+  touchPdfDoc("L", code);
   if (LOCAL_PDF_DOCS[code]) return LOCAL_PDF_DOCS[code];
   LOCAL_PDF_DOCS[code] = ldbGetBlob(code).then(function(blob){
     if (!blob) throw new Error("sin pdf guardado");
@@ -3875,6 +4130,7 @@ function getLocalPdfDoc(code){
 /* En línea: el documento pdf.js del libro se abre desde su PDF público de Drive. */
 var REMOTE_PDF_DOCS = {};   /* código -> Promise del documento pdf.js (Drive) */
 function getRemotePdfDoc(code){
+  touchPdfDoc("R", code);
   if (REMOTE_PDF_DOCS[code]) return REMOTE_PDF_DOCS[code];
   var url = DRIVE_BOOK_URLS[code];
   if (!url) return Promise.reject(new Error("libro sin enlace"));
@@ -3890,7 +4146,125 @@ function getBookPdfDoc(code){
   if (hasLocalBook(code)) return getLocalPdfDoc(code);
   return getRemotePdfDoc(code);
 }
-function renderBookPage(code, p){
+/* v32 anti-atasco: cola de renders de hojas. Antes cada paso de hoja y
+   cada precarga renderizaban en paralelo sin límite ni deduplicación:
+   hojear rápido apilaba lienzos pdf.js, la hoja pedida esperaba detrás
+   de hojas ya superadas y un render colgado dejaba el visor en
+   «Cargando» hasta cerrar. Ahora: un render a la vez, la hoja en
+   pantalla va antes que la precarga, pedir la misma hoja dos veces es
+   un solo render, las hojas en cola ya superadas se cancelan y un
+   render que tarda más de 15 s se da por muerto (se invalida el
+   documento para reabrirlo limpio en el siguiente intento). La caché de
+   hojas sigue acotada a 10, con uso reciente protegido. */
+var LOCAL_PAGE_PENDING = {};  /* "AD:12" -> Promise en cola o renderizando */
+var PAGE_RENDER_QUEUE = [];
+var PAGE_RENDER_ACTIVE = false;
+var PAGE_RENDER_TIMEOUT_MS = 15000;
+function pageCacheTouch(key){
+  var i = LOCAL_PAGE_ORDER.indexOf(key);
+  if (i !== -1) LOCAL_PAGE_ORDER.splice(i, 1);
+  LOCAL_PAGE_ORDER.push(key);
+  while (LOCAL_PAGE_ORDER.length > 10){
+    var old = LOCAL_PAGE_ORDER.shift();
+    if (old !== key && LOCAL_PAGE_CACHE[old]){
+      URL.revokeObjectURL(LOCAL_PAGE_CACHE[old]);
+      delete LOCAL_PAGE_CACHE[old];
+    }
+  }
+}
+function cancelQueuedPageRenders(tag){
+  if (typeof PAGE_RENDER_QUEUE === "undefined" || !PAGE_RENDER_QUEUE) return 0;
+  var n = 0;
+  for (var i = PAGE_RENDER_QUEUE.length - 1; i >= 0; i--){
+    var job = PAGE_RENDER_QUEUE[i];
+    if (job.tag === tag){
+      PAGE_RENDER_QUEUE.splice(i, 1);
+      if (LOCAL_PAGE_PENDING[job.key] === job.promise) delete LOCAL_PAGE_PENDING[job.key];
+      var err = new Error("render superado");
+      err.superseded = true;
+      job.reject(err);
+      n++;
+    }
+  }
+  return n;
+}
+function pumpPageRenders(){
+  if (PAGE_RENDER_ACTIVE) return;
+  var job = PAGE_RENDER_QUEUE.shift();
+  if (!job) return;
+  PAGE_RENDER_ACTIVE = true;
+  var settled = false;
+  function finish(fn, val){
+    if (settled) return;
+    settled = true;
+    clearTimeout(timer);
+    PAGE_RENDER_ACTIVE = false;
+    if (LOCAL_PAGE_PENDING[job.key] === job.promise) delete LOCAL_PAGE_PENDING[job.key];
+    fn(val);
+    pumpPageRenders();
+  }
+  var timer = setTimeout(function(){
+    /* Render colgado: se libera la cola y el documento se reabre limpio
+       en el siguiente intento, sin cerrar la app. Si el render viejo
+       termina tarde, su hoja entra a la caché y se aprovecha. */
+    delete LOCAL_PDF_DOCS[job.code];
+    delete REMOTE_PDF_DOCS[job.code];
+    finish(job.reject, new Error("la hoja tardó demasiado en abrir"));
+  }, PAGE_RENDER_TIMEOUT_MS);
+  renderBookPageNow(job.code, job.p).then(
+    function(url){ finish(job.resolve, url); },
+    function(err){ finish(job.reject, err); }
+  );
+}
+function renderBookPage(code, p, background, tag){
+  var key = code + ":" + p;
+  if (LOCAL_PAGE_CACHE[key]){
+    pageCacheTouch(key);
+    return Promise.resolve(LOCAL_PAGE_CACHE[key]);
+  }
+  var pending = LOCAL_PAGE_PENDING[key];
+  if (pending){
+    /* Misma hoja ya en cola/renderizando: un solo render. Si ahora la
+       pide la pantalla (o Compartir, sin tag), sube de prioridad y ya
+       no se cancela como precarga/hoja superada. */
+    for (var i = 0; i < PAGE_RENDER_QUEUE.length; i++){
+      var queued = PAGE_RENDER_QUEUE[i];
+      if (queued.key === key){
+        if (!tag) queued.tag = "";
+        else if (tag === "viewer" && queued.tag === "preload"){
+          queued.tag = "viewer";
+          queued.background = false;
+          PAGE_RENDER_QUEUE.splice(i, 1);
+          var at = PAGE_RENDER_QUEUE.length;
+          for (var j = 0; j < PAGE_RENDER_QUEUE.length; j++){
+            if (PAGE_RENDER_QUEUE[j].background){ at = j; break; }
+          }
+          PAGE_RENDER_QUEUE.splice(at, 0, queued);
+        }
+        break;
+      }
+    }
+    return pending;
+  }
+  var job = { key:key, code:code, p:p, tag:tag || "", background:!!background };
+  job.promise = new Promise(function(resolve, reject){
+    job.resolve = resolve;
+    job.reject = reject;
+  });
+  LOCAL_PAGE_PENDING[key] = job.promise;
+  if (background){
+    PAGE_RENDER_QUEUE.push(job);
+  } else {
+    var at2 = PAGE_RENDER_QUEUE.length;
+    for (var k2 = 0; k2 < PAGE_RENDER_QUEUE.length; k2++){
+      if (PAGE_RENDER_QUEUE[k2].background){ at2 = k2; break; }
+    }
+    PAGE_RENDER_QUEUE.splice(at2, 0, job);
+  }
+  pumpPageRenders();
+  return job.promise;
+}
+function renderBookPageNow(code, p){
   var key = code + ":" + p;
   if (LOCAL_PAGE_CACHE[key]) return Promise.resolve(LOCAL_PAGE_CACHE[key]);
   return getBookPdfDoc(code).then(function(pdf){
@@ -3916,12 +4290,16 @@ function renderBookPage(code, p){
             try { page.cleanup(); } catch(e){}
             if (!blob){ reject(new Error("sin imagen")); return; }
             var url = URL.createObjectURL(blob);
-            LOCAL_PAGE_CACHE[key] = url;
-            LOCAL_PAGE_ORDER.push(key);
-            while (LOCAL_PAGE_ORDER.length > 10){
-              var old = LOCAL_PAGE_ORDER.shift();
-              if (old !== key && LOCAL_PAGE_CACHE[old]){ URL.revokeObjectURL(LOCAL_PAGE_CACHE[old]); delete LOCAL_PAGE_CACHE[old]; }
+            if (LOCAL_PAGE_CACHE[key]){
+              /* Otro render de la misma hoja ganó (p. ej. tras un timeout):
+                 se aprovecha el que ya está y este se libera. */
+              URL.revokeObjectURL(url);
+              pageCacheTouch(key);
+              resolve(LOCAL_PAGE_CACHE[key]);
+              return;
             }
+            LOCAL_PAGE_CACHE[key] = url;
+            pageCacheTouch(key);
             resolve(url);
           }, "image/jpeg", 0.88);
         });
@@ -5190,7 +5568,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v31";
+var APP_CACHE = "mg-app-ind-v32";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
@@ -5208,7 +5586,7 @@ function registerAppWorker(){
   }).catch(function(){ return null; });
 }
 registerAppWorker();
-/* Etiqueta de versión en la portada (sale de APP_CACHE: v22 en el
+/* Etiqueta de versión en la portada (sale de APP_CACHE: v32 en el
    paquete independiente) para verificar qué versión corre cada iPad. */
 (function(){
   var el = document.getElementById("app-version");
@@ -5321,6 +5699,8 @@ applyStageMode();
    y no había forma de volver sin cerrar la app. El zoom del visor es
    propio (transform CSS), así que bloquear el zoom nativo no lo afecta. */
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
+document.addEventListener("gesturechange", function(e){ e.preventDefault(); });
+document.addEventListener("gestureend", function(e){ e.preventDefault(); });
 try{ localStorage.removeItem("mg_last_v1"); }catch(e){}
 </script>
 </body>
