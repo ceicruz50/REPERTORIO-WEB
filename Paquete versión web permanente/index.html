@@ -274,6 +274,16 @@
   .chord-detail{ border:1px solid var(--line2); border-radius:16px; padding:16px; text-align:center; background:rgba(201,168,106,.05); }
   .chord-detail .chord-name{ font-size:34px; }
   .chord-frets{ color:var(--ink2); font-size:14px; margin-top:6px; letter-spacing:.06em; }
+  /* ---------- LETRA (v43, diseño aprobado 22 dic 2026) ---------- */
+  #btn-lyrics{ min-height:34px; padding:0 12px; font-size:13px; }
+  #btn-lyrics[aria-pressed="true"]{ background:var(--gold); border-color:var(--gold); color:#171106; font-weight:600; }
+  #view-viewer.lyrics-on .vstage{ bottom:18%; }
+  #lyrics-strip{ position:absolute; left:0; right:0; bottom:0; height:18%; z-index:25; background:rgba(10,10,10,.96); border-top:2px solid var(--gold-deep); }
+  #lyrics-text{ position:absolute; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; overscroll-behavior:contain; padding:10px 54px calc(10px + var(--sab)) 16px; box-sizing:border-box; font-size:17px; line-height:1.5; font-weight:300; color:var(--ink); white-space:pre-wrap; overflow-wrap:break-word; }
+  #lyrics-text .lyrics-empty{ color:var(--muted); font-size:15px; }
+  #btn-lyrics-edit{ position:absolute; right:10px; bottom:calc(8px + var(--sab)); width:34px; height:34px; border-radius:50%; border:1px solid var(--line2); background:rgba(0,0,0,.55); color:var(--gold-hi); font-size:15px; display:flex; align-items:center; justify-content:center; }
+  #lyrics-edit{ position:fixed; inset:0; z-index:98; background:rgba(0,0,0,.82); backdrop-filter:blur(6px); display:flex; align-items:flex-start; justify-content:center; padding:calc(14px + var(--sat)) 12px 12px; overflow-y:auto; }
+  #le-text{ width:100%; min-height:42dvh; box-sizing:border-box; border:1px solid var(--line2); border-radius:14px; background:rgba(255,255,255,.03); color:var(--ink); font:inherit; font-size:16px; line-height:1.5; padding:12px; }
   @media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
 </head>
@@ -322,7 +332,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v42</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v43</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -386,6 +396,7 @@
   <div class="vbar chrome">
     <button class="btn-back" id="btn-to-index" type="button" aria-label="Volver al índice">‹</button>
     <div class="vtitle"><h2 id="v-title"></h2><p id="v-sub"></p></div>
+    <button class="vtool vtool-text" id="btn-lyrics" type="button" aria-pressed="false" aria-label="Mostrar u ocultar la letra" title="Letra">Letra</button>
     <button class="vtool vtool-text" id="btn-edit-title-viewer" type="button" aria-label="Editar el título de esta canción" title="Editar título">Editar título</button>
     <button class="vtool vtool-text" id="btn-add-setlist-viewer" type="button" aria-label="Agregar esta canción a un setlist" title="Agregar al setlist">+ Setlist</button>
     <button class="vtool vtool-text" id="btn-stage" type="button" aria-pressed="false" aria-label="Modo escenario: pantalla tenue para tocar de noche" title="Modo escenario">Escenario</button>
@@ -410,6 +421,10 @@
     <div class="loading" id="v-loading">Cargando hoja…</div>
     <img id="v-img" alt="Hoja de la partitura" draggable="false" />
     <div class="v-toast" id="v-toast" role="status" aria-hidden="true"></div>
+  </div>
+  <div id="lyrics-strip" class="hidden" aria-label="Letra de la canción">
+    <div id="lyrics-text" tabindex="0"></div>
+    <button id="btn-lyrics-edit" type="button" aria-label="Editar o agregar la letra" title="Editar letra">✎</button>
   </div>
   <div class="score-menu hidden" id="score-menu" role="menu" aria-label="Opciones de la partitura actual">
     <div class="score-menu-head"><span>Partitura actual</span><b id="sm-title">—</b></div>
@@ -440,6 +455,19 @@
     <button type="button" id="btn-sl-exit">Salir del setlist</button>
   </div>
 </section>
+
+<!-- ============ EDITAR LETRA ============ -->
+<div id="lyrics-edit" class="hidden" role="dialog" aria-modal="true" aria-label="Editar o agregar la letra">
+  <div class="ab-panel">
+    <div class="ab-head"><h2 id="le-title">Letra</h2><button class="btn-back" id="btn-le-close" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="ab-body">
+      <textarea id="le-text" placeholder="Escribe o pega aquí la letra…"></textarea>
+      <p class="ab-scope">Se guarda solo en este equipo y manda sobre la letra del archivo cargado. Si lo dejas vacío y guardas, se quita tu letra agregada.</p>
+      <div class="ab-status" id="le-status" role="status"></div>
+      <button class="ab-go" id="btn-le-save" type="button">Guardar letra</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============ BÚSQUEDA RÁPIDA ============ -->
 <div id="quicksearch" class="hidden" role="dialog" aria-modal="true" aria-label="Búsqueda rápida">
@@ -496,6 +524,13 @@
         <p>Para que la app <b>abra</b> sin internet (no solo las canciones), primero tiene que quedar guardada en este equipo. Ábrela una vez con internet desde el enlace: la app se guarda sola en ese momento, y el botón de aquí abajo sirve para confirmarlo o reintentarlo. Ya con la app abierta, guárdala en la pantalla de inicio: Compartir → «Agregar a Inicio». Ese icono abre directo la copia guardada de la app, así que de ahí en adelante entra aunque no haya internet, sin la app de Muse y sin iniciar sesión. Sin internet entra siempre desde ese icono: el enlace pegado en el navegador primero pasa por la red y sin conexión no puede ni empezar. Lo mismo en cada iPad: una vez con internet para guardarla y de ahí en adelante su icono.</p>
         <div class="ab-status" id="app-offline-status" role="status">Revisando si la app ya está guardada en este equipo…</div>
         <button class="ab-go" id="btn-save-app" type="button">Guardar la app en este equipo</button>
+      </div>
+      <div class="ldb-appbox">
+        <b>Letras sin internet</b>
+        <p>Elige una vez el archivo único de letras (<b>letras-armonia-completo.json</b>) y queda guardado en este equipo: el botón «Letra» del visor lo usa sin internet. Las letras que agregues o edites en este equipo se conservan aunque cargues un archivo nuevo.</p>
+        <div class="ab-status" id="lyrics-status" role="status">Revisando letras guardadas…</div>
+        <button class="ab-go" id="btn-lyrics-load" type="button">Elegir archivo de letras (JSON)</button>
+        <input class="hidden" type="file" id="lyrics-file" accept="application/json,.json" />
       </div>
       <label>¿Cómo quieres elegirlos?</label>
       <div class="ab-choices">
@@ -3059,6 +3094,7 @@ function pageMetaText(s, idx){
   return parts.join(" · ");
 }
 function updateViewerBar(){
+  if (typeof refreshLyrics === "function") refreshLyrics();
   var s = cur.song, p = cur.page;
   refreshScoreMenu();
   updateSetlistBar();
@@ -3139,6 +3175,282 @@ function zoomBy(f){
 }
 document.getElementById("btn-zoom-in").addEventListener("click", function(){ zoomBy(1.35); });
 document.getElementById("btn-zoom-out").addEventListener("click", function(){ zoomBy(1/1.35); });
+
+
+/* ---------- LETRA (v43, aprobada 22 dic 2026) ----------
+   Botón «Letra» chiquito en la barra superior; por defecto la partitura
+   se ve completa. Al activarlo, franja inferior 82% partitura / 18%
+   letra, hoja sin recortar (fitZoom sobre el escenario reducido), pedal
+   pasando solo la partitura y letra desplazable con el dedo en su propio
+   contenedor. El lápiz de editar vive solo dentro de la franja, discreto
+   en la esquina, lejos del centro donde se desplaza la letra.
+   Precauciones (Ivan: «No puede trabarse la app o cerrarse»): todo va en
+   try/catch, la carga del JSON es asíncrona y con topes de tamaño, un
+   archivo malo solo deja un mensaje claro y la app sigue sin letra, la
+   franja está fuera del escenario (sus gestos nunca llegan al swipe /
+   pellizco de la partitura) y en memoria solo quedan título -> texto. */
+var LYRICS_ON = false;
+var LYRICS_MAP = {};        /* norm(título) -> texto, del archivo cargado */
+var LYRICS_EDITS = {};      /* clave canción/título -> texto, de este equipo */
+var LYRICS_INFO = null;     /* {name, total, conLetra, savedAt} */
+var LYRICS_LOADED = false;
+var LYRICS_MAX_BYTES = 12 * 1024 * 1024;
+var LYRICS_MAX_SONGS = 5000;
+var LYRICS_MAX_CHARS = 30000;
+function lyricsKey(title){
+  return norm(String(title || "").replace(/\([^)]*\)/g, " "));
+}
+function lyricsKeysFor(title){
+  var full = norm(title), bare = lyricsKey(title), out = [];
+  if (full) out.push(full);
+  if (bare && bare !== full) out.push(bare);
+  if (full === "venimos hoy a tu altar") out.push("venimos a tu casa", "venimos a tu casa 2");
+  return out;
+}
+function lyricsSongKey(){
+  try{
+    if (typeof curAdded !== "undefined" && curAdded) return "agregada|" + norm(addedDisplayTitle(curAdded));
+    if (cur && cur.song) return titleOverrideKey(songVariantOf(cur.song), cur.song);
+  }catch(e){}
+  return "";
+}
+function lyricsCurrentTitle(){
+  try{
+    if (typeof curAdded !== "undefined" && curAdded) return addedDisplayTitle(curAdded);
+    if (cur && cur.song) return cur.song.t;
+    return (document.getElementById("v-title") || {}).textContent || "";
+  }catch(e){ return ""; }
+}
+function lyricsForCurrent(){
+  try{
+    var sk = lyricsSongKey();
+    if (sk && LYRICS_EDITS[sk]) return LYRICS_EDITS[sk];
+    var keys = lyricsKeysFor(lyricsCurrentTitle());
+    for (var i = 0; i < keys.length; i++){
+      if (LYRICS_EDITS["titulo|" + keys[i]]) return LYRICS_EDITS["titulo|" + keys[i]];
+    }
+    for (var j = 0; j < keys.length; j++){
+      if (LYRICS_MAP[keys[j]]) return LYRICS_MAP[keys[j]];
+    }
+  }catch(e){}
+  return "";
+}
+function refreshLyrics(){
+  try{
+    if (!LYRICS_ON) return;
+    var box = document.getElementById("lyrics-text");
+    if (!box) return;
+    var title = lyricsCurrentTitle();
+    if (box.getAttribute("data-title") === title) return;
+    box.setAttribute("data-title", title);
+    box.scrollTop = 0;
+    var text = lyricsForCurrent();
+    if (text){ box.textContent = text; }
+    else {
+      box.innerHTML = "";
+      var d = document.createElement("div");
+      d.className = "lyrics-empty";
+      d.textContent = LYRICS_INFO
+        ? "Sin letra para esta canción todavía. Toca el lápiz de la esquina para agregarla en este equipo."
+        : "Aún no hay archivo de letras en este equipo: cárgalo en Menú → «Libros sin internet» → «Elegir archivo de letras», o toca el lápiz para agregar esta letra a mano.";
+      box.appendChild(d);
+    }
+  }catch(e){}
+}
+function setLyricsOn(on){
+  try{
+    LYRICS_ON = !!on;
+    var strip = document.getElementById("lyrics-strip");
+    var btn = document.getElementById("btn-lyrics");
+    if (strip) strip.classList.toggle("hidden", !LYRICS_ON);
+    if (btn) btn.setAttribute("aria-pressed", LYRICS_ON ? "true" : "false");
+    viewViewer.classList.toggle("lyrics-on", LYRICS_ON);
+    if (typeof resetViewerGesture === "function") resetViewerGesture(false);
+    var box = document.getElementById("lyrics-text");
+    if (box) box.removeAttribute("data-title");
+    refreshLyrics();
+    /* La hoja se reescala al 82% (o vuelve al 100%) sin recortarse. */
+    var refit = function(){ try{ if (!viewerZoomedIn()) fitZoom(); else applyZoom(); }catch(e){} };
+    if (window.requestAnimationFrame) window.requestAnimationFrame(refit); else refit();
+    setTimeout(refit, 80);
+  }catch(e){}
+}
+function lyricsDbGet(key){
+  return ldbOpen().then(function(db){
+    if (!db.objectStoreNames.contains("letras")) return null;
+    return new Promise(function(resolve){
+      var rq = db.transaction("letras", "readonly").objectStore("letras").get(key);
+      rq.onsuccess = function(){ resolve(rq.result || null); };
+      rq.onerror = function(){ resolve(null); };
+    });
+  }).catch(function(){ return null; });
+}
+function lyricsDbPut(key, val){
+  return ldbOpen().then(function(db){
+    if (!db.objectStoreNames.contains("letras")) return false;
+    return new Promise(function(resolve){
+      var tx = db.transaction("letras", "readwrite");
+      tx.objectStore("letras").put(val, key);
+      tx.oncomplete = function(){ resolve(true); };
+      tx.onerror = function(){ resolve(false); };
+      tx.onabort = function(){ resolve(false); };
+    });
+  }).catch(function(){ return false; });
+}
+function lyricsApplyData(data){
+  /* Valida y deja en memoria solo título -> texto, con topes. Devuelve
+     {total, conLetra} o lanza Error con mensaje claro. */
+  if (!data || typeof data !== "object" || !Array.isArray(data.songs)){
+    throw new Error("ese archivo no es el de letras (falta la lista de canciones)");
+  }
+  if (data.format && data.format !== "mg-letras"){
+    throw new Error("ese archivo no es el de letras (formato «" + data.format + "»)");
+  }
+  var map = {}, total = 0, conLetra = 0;
+  var songs = data.songs.slice(0, LYRICS_MAX_SONGS);
+  for (var i = 0; i < songs.length; i++){
+    var sg = songs[i];
+    if (!sg || typeof sg.title !== "string") continue;
+    total++;
+    var text = (typeof sg.lyrics === "string") ? sg.lyrics.trim() : "";
+    if (!text) continue;
+    if (text.length > LYRICS_MAX_CHARS) text = text.slice(0, LYRICS_MAX_CHARS);
+    conLetra++;
+    var keys = lyricsKeysFor(sg.title);
+    for (var j = 0; j < keys.length; j++){
+      if (!map[keys[j]]) map[keys[j]] = text;
+    }
+    if (sg.edited) LYRICS_EDITS["titulo|" + norm(sg.title)] = text;
+  }
+  LYRICS_MAP = map;
+  return { total: total, conLetra: conLetra };
+}
+function refreshLyricsStatus(msg){
+  try{
+    var el = document.getElementById("lyrics-status");
+    if (!el) return;
+    if (msg){ el.textContent = msg; return; }
+    if (LYRICS_INFO){
+      el.textContent = "Letras guardadas en este equipo: " + LYRICS_INFO.conLetra + " con letra de " +
+        LYRICS_INFO.total + " canciones" + (LYRICS_INFO.name ? " («" + LYRICS_INFO.name + "»)" : "") +
+        ". Funcionan sin internet con el botón «Letra».";
+    } else if (LYRICS_LOADED){
+      el.textContent = "Todavía no hay archivo de letras en este equipo. Elige el JSON y queda guardado aquí.";
+    }
+  }catch(e){}
+}
+function loadLyricsFromDevice(){
+  if (LYRICS_LOADED) return Promise.resolve();
+  LYRICS_LOADED = true;
+  return Promise.all([lyricsDbGet("archivo"), lyricsDbGet("ediciones")]).then(function(vals){
+    try{
+      if (vals[1] && typeof vals[1] === "object") LYRICS_EDITS = vals[1];
+      if (vals[0] && vals[0].data){
+        var r = lyricsApplyData(vals[0].data);
+        LYRICS_INFO = { name: vals[0].name || "", total: r.total, conLetra: r.conLetra, savedAt: vals[0].savedAt || 0 };
+      }
+    }catch(e){ /* archivo guardado ilegible: la app sigue sin letra */ }
+    refreshLyricsStatus();
+    var box = document.getElementById("lyrics-text");
+    if (box) box.removeAttribute("data-title");
+    refreshLyrics();
+  }).catch(function(){});
+}
+function importLyricsFile(file){
+  if (!file) return;
+  if (file.size > LYRICS_MAX_BYTES){
+    refreshLyricsStatus("Ese archivo es demasiado grande para ser el de letras. No se cargó nada; la app sigue como estaba.");
+    return;
+  }
+  refreshLyricsStatus("Cargando letras…");
+  var read = (file.text ? file.text() : Promise.reject(new Error("sin lectura")));
+  read.then(function(txt){
+    var data;
+    try{ data = JSON.parse(txt); }
+    catch(e){ throw new Error("no se pudo leer como JSON"); }
+    var r = lyricsApplyData(data);
+    LYRICS_INFO = { name: file.name || "", total: r.total, conLetra: r.conLetra, savedAt: Date.now() };
+    var box = document.getElementById("lyrics-text");
+    if (box) box.removeAttribute("data-title");
+    refreshLyrics();
+    return lyricsDbPut("archivo", { name: file.name || "", savedAt: LYRICS_INFO.savedAt, data: data })
+      .then(function(saved){
+        refreshLyricsStatus(saved
+          ? "Listo: " + r.conLetra + " letras guardadas en este equipo (de " + r.total + " canciones). Ya funcionan sin internet con el botón «Letra»."
+          : "Letras cargadas para esta sesión (" + r.conLetra + " con letra), pero este navegador no dejó guardarlas: al cerrar habría que elegir el archivo otra vez.");
+      });
+  }).catch(function(err){
+    refreshLyricsStatus("No se cargaron las letras: " + (err && err.message ? err.message : "archivo no válido") +
+      ". Revisa que sea letras-armonia-completo.json; la app sigue funcionando sin letra.");
+  });
+}
+function openLyricsEdit(){
+  try{
+    document.getElementById("le-title").textContent = "Letra · " + (lyricsCurrentTitle() || "canción");
+    document.getElementById("le-text").value = lyricsForCurrent();
+    document.getElementById("le-status").textContent = "";
+    document.getElementById("lyrics-edit").classList.remove("hidden");
+  }catch(e){}
+}
+function closeLyricsEdit(){
+  try{ document.getElementById("lyrics-edit").classList.add("hidden"); }catch(e){}
+}
+function saveLyricsEdit(){
+  try{
+    var text = document.getElementById("le-text").value.trim();
+    if (text.length > LYRICS_MAX_CHARS) text = text.slice(0, LYRICS_MAX_CHARS);
+    var sk = lyricsSongKey();
+    var keys = lyricsKeysFor(lyricsCurrentTitle());
+    if (text){
+      if (sk) LYRICS_EDITS[sk] = text;
+      if (keys.length) LYRICS_EDITS["titulo|" + keys[0]] = text;
+    } else {
+      if (sk) delete LYRICS_EDITS[sk];
+      keys.forEach(function(k){ delete LYRICS_EDITS["titulo|" + k]; });
+    }
+    var box = document.getElementById("lyrics-text");
+    if (box) box.removeAttribute("data-title");
+    refreshLyrics();
+    lyricsDbPut("ediciones", LYRICS_EDITS).then(function(saved){
+      document.getElementById("le-status").textContent = saved
+        ? (text ? "Letra guardada en este equipo." : "Letra agregada quitada de este equipo.")
+        : "Quedó para esta sesión, pero este navegador no dejó guardarla.";
+      if (saved) setTimeout(closeLyricsEdit, 450);
+    });
+  }catch(e){}
+}
+(function initLyrics(){
+  try{
+    var btn = document.getElementById("btn-lyrics");
+    if (btn) btn.addEventListener("click", function(){ setLyricsOn(!LYRICS_ON); btn.blur(); });
+    var strip = document.getElementById("lyrics-strip");
+    if (strip){
+      /* Los gestos de la franja mueren en la franja: nunca pasan de hoja
+         ni hacen pellizco en la partitura. */
+      ["pointerdown","pointermove","pointerup","touchstart","touchmove","touchend","wheel"].forEach(function(ev){
+        strip.addEventListener(ev, function(e){ e.stopPropagation(); }, { passive: true });
+      });
+    }
+    var edit = document.getElementById("btn-lyrics-edit");
+    if (edit) edit.addEventListener("click", function(e){ e.stopPropagation(); openLyricsEdit(); });
+    var close = document.getElementById("btn-le-close");
+    if (close) close.addEventListener("click", closeLyricsEdit);
+    var save = document.getElementById("btn-le-save");
+    if (save) save.addEventListener("click", saveLyricsEdit);
+    var load = document.getElementById("btn-lyrics-load");
+    var input = document.getElementById("lyrics-file");
+    if (load && input){
+      load.addEventListener("click", function(){ input.click(); });
+      input.addEventListener("change", function(){
+        var f = input.files && input.files[0];
+        input.value = "";
+        importLyricsFile(f);
+      });
+    }
+    /* Carga diferida: no retrasa el arranque ni la primera hoja. */
+    setTimeout(function(){ loadLyricsFromDevice(); }, 900);
+  }catch(e){}
+})();
 
 /* gestos: arrastrar, pellizcar, doble toque, deslizar para cambiar de hoja
    Corrección del deslizar (13 dic 2026, aprobada por Ivan): umbrales más
@@ -3524,7 +3836,8 @@ openSong = function(s, idx){
 /* ---------- teclado ---------- */
 document.addEventListener("keydown", function(e){
   if (e.key === "Escape"){
-    if (!document.getElementById("setlist-pick").classList.contains("hidden")) closeSetlistPicker();
+    if (!document.getElementById("lyrics-edit").classList.contains("hidden")) closeLyricsEdit();
+    else if (!document.getElementById("setlist-pick").classList.contains("hidden")) closeSetlistPicker();
     else if (!document.getElementById("setlists").classList.contains("hidden")) closeSetlists();
     else if (!document.getElementById("confirm-delete").classList.contains("hidden")) closeConfirmDelete();
     else if (!document.getElementById("localdb").classList.contains("hidden")) closeLocalDb();
@@ -3543,7 +3856,7 @@ document.addEventListener("keydown", function(e){
       try{ ae.blur(); }catch(e){}
       typing = false;
     }
-    var dialogOpen = !etEl.classList.contains("hidden") || !document.getElementById("addbook").classList.contains("hidden") || !document.getElementById("localdb").classList.contains("hidden") || !document.getElementById("confirm-delete").classList.contains("hidden") || !document.getElementById("setlists").classList.contains("hidden") || !document.getElementById("setlist-pick").classList.contains("hidden");
+    var dialogOpen = !document.getElementById("lyrics-edit").classList.contains("hidden") || !etEl.classList.contains("hidden") || !document.getElementById("addbook").classList.contains("hidden") || !document.getElementById("localdb").classList.contains("hidden") || !document.getElementById("confirm-delete").classList.contains("hidden") || !document.getElementById("setlists").classList.contains("hidden") || !document.getElementById("setlist-pick").classList.contains("hidden");
     if (!typing && !dialogOpen){
       var pedalFwd = e.key === "PageDown" || e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " " || e.key === "Spacebar" || e.key === "Enter";
       var pedalBack = e.key === "PageUp" || e.key === "ArrowLeft" || e.key === "ArrowUp";
@@ -3772,6 +4085,7 @@ function loadViewerImage(src, barFn){
   img.src = src;
 }
 function updateAddedBar(){
+  if (typeof refreshLyrics === "function") refreshLyrics();
   if (!curAdded) return;
   refreshScoreMenu();
   updateSetlistBar();
@@ -4722,11 +5036,12 @@ function ldbOpen(){
   ldbDbPromise = new Promise(function(resolve, reject){
     if (!("indexedDB" in window)){ reject(new Error("sin indexedDB")); return; }
     var req;
-    try { req = indexedDB.open("libro-canciones-db", 2); } catch(e){ reject(e); return; }
+    try { req = indexedDB.open("libro-canciones-db", 3); } catch(e){ reject(e); return; }
     req.onupgradeneeded = function(){
       var db = req.result;
       if (!db.objectStoreNames.contains("books")) db.createObjectStore("books");
       if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta");
+      if (!db.objectStoreNames.contains("letras")) db.createObjectStore("letras");
     };
     req.onsuccess = function(){ resolve(req.result); };
     req.onerror = function(){ reject(req.error); };
@@ -5263,6 +5578,7 @@ function updateLocalButtons(){
 }
 var ldbEl = document.getElementById("localdb");
 function openLocalDb(focusBook){
+  if (typeof refreshLyricsStatus === "function") refreshLyricsStatus();
   renderLdbList();
   updateLocalButtons();
   if (typeof refreshAppOfflineStatus === "function") refreshAppOfflineStatus();
@@ -6301,7 +6617,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v42";
+var APP_CACHE = "mg-app-ind-v43";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
