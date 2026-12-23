@@ -219,7 +219,7 @@
   .score-menu > button.danger{ color:#f0b8a6; }
   .score-menu > button.danger .sm-ic{ color:#f0b8a6; }
   .song-fav-star{ color:var(--gold); font-size:15px; margin-left:7px; vertical-align:2px; font-family:"Public Sans",sans-serif; }
-  #confirm-delete{ position:fixed; inset:0; z-index:96; background:rgba(0,0,0,.85); backdrop-filter:blur(6px); display:flex; align-items:flex-start; justify-content:center; padding:calc(14px + var(--sat)) 12px 12px; overflow-y:auto; }
+  #confirm-delete, #confirm-hide{ position:fixed; inset:0; z-index:96; background:rgba(0,0,0,.85); backdrop-filter:blur(6px); display:flex; align-items:flex-start; justify-content:center; padding:calc(14px + var(--sat)) 12px 12px; overflow-y:auto; }
   .cd-actions{ display:flex; gap:10px; }
   .cd-actions .ab-go{ flex:1; }
   .cd-cancel{ flex:1; min-height:52px; border-radius:999px; border:1px solid var(--line2); color:var(--gold-hi); font-weight:400; font-size:16px; background:transparent; }
@@ -332,7 +332,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v46</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v48</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -444,6 +444,10 @@
       <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6.5h14V13"/></svg></span>
       <span class="sm-tx">Compartir partitura<small>Mándala por AirDrop a los otros iPads</small></span>
     </button>
+    <button type="button" id="menu-hide" role="menuitem">
+      <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c7 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.6M6.6 6.9A16.9 16.9 0 0 0 2 12s3 7 10 7c1.5 0 2.9-.3 4.1-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></span>
+      <span class="sm-tx">Ocultar esta versión<small>Deja de aparecer en este iPad; se vuelve a mostrar desde el Editor</small></span>
+    </button>
     <button type="button" id="menu-delete" class="danger" role="menuitem">
       <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></svg></span>
       <span class="sm-tx">Eliminar esta partitura<small>Sale del repertorio de este equipo</small></span>
@@ -509,6 +513,21 @@
       <div class="cd-actions">
         <button class="cd-cancel" id="btn-cd-cancel" type="button">Cancelar</button>
         <button class="ab-go cd-delete" id="btn-cd-delete" type="button">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CONFIRMAR OCULTAR ============ -->
+<div id="confirm-hide" class="hidden" role="dialog" aria-modal="true" aria-label="Confirmar ocultar esta versión">
+  <div class="ab-panel">
+    <div class="ab-head"><h2>Ocultar esta versión</h2><button class="btn-back" id="btn-chide-close" type="button" aria-label="Cancelar">✕</button></div>
+    <div class="ab-body">
+      <p class="ab-chosen" id="ch-text">¿Ocultar esta versión?</p>
+      <p class="ab-scope">Deja de aparecer en este iPad. No se borra nada del PDF y puedes volver a mostrarla desde el Editor.</p>
+      <div class="cd-actions">
+        <button class="cd-cancel" id="btn-ch-cancel" type="button">Cancelar</button>
+        <button class="ab-go" id="btn-ch-hide" type="button">Ocultar</button>
       </div>
     </div>
   </div>
@@ -953,9 +972,9 @@ var IDENTICAL_HIDDEN = {
   trompetas: [
    ["libros nuevos trompetas", "41,42", "nuevos agregados trompetas", "180", "solamente una vez"],
    ["misa trompetas", "47", "misa trompetas", "47,48", "ave maria"],
-   ["nuevos agregados trompetas", "105", "nuevos agregados trompetas", "102", "danzon nereidas"],
+   ["nuevos agregados trompetas", "105", "nuevos agregados trompetas", "146", "danzon nereidas"],
    ["nuevos agregados trompetas", "106", "nuevos agregados trompetas", "103", "de rodillas te pido"],
-   ["nuevos agregados trompetas", "146", "nuevos agregados trompetas", "102", "danzon nereidas"],
+   ["nuevos agregados trompetas", "102", "nuevos agregados trompetas", "146", "danzon nereidas"],
    ["otros nuevas 2 trompetas", "1", "nuevos agregados trompetas", "1", "a los cuatro vientos otra version"],
    ["otros nuevas 2 trompetas", "2", "nuevos agregados trompetas", "2", "a quien vas a amar otra version"],
    ["otros nuevas 2 trompetas", "3,4", "nuevos agregados trompetas", "3,4", "abrazame"],
@@ -1041,10 +1060,10 @@ var IDENTICAL_HIDDEN = {
    ["trompetas baile", "12", "nuevos agregados trompetas", "98", "carcacha"],
    ["trompetas baile", "13", "nuevos agregados trompetas", "99", "chaparrita cuerpo de uva"],
    ["trompetas baile", "14,15", "nuevos agregados trompetas", "100,101", "como me duele"],
-   ["trompetas baile", "16", "nuevos agregados trompetas", "102", "danzon nereidas"],
+   ["trompetas baile", "16", "trompetas baile", "60", "danzon nereidas"],
    ["trompetas baile", "17", "nuevos agregados trompetas", "103", "de rodillas te pido"],
    ["trompetas baile", "18", "nuevos agregados trompetas", "104", "como te voy a olvidar"],
-   ["trompetas baile", "19", "nuevos agregados trompetas", "105", "danzon nereidas"],
+   ["trompetas baile", "19", "trompetas baile", "60", "danzon nereidas"],
    ["trompetas baile", "20", "nuevos agregados trompetas", "106", "de rodillas te pido"],
    ["trompetas baile", "21", "nuevos agregados trompetas", "107", "diecisiete anos"],
    ["trompetas baile", "22", "nuevos agregados trompetas", "108", "el botones"],
@@ -1099,9 +1118,7 @@ var IDENTICAL_HIDDEN = {
    ["otros nuevas 3 trompetas", "7", "nuevos agregados trompetas", "171", "el arracadas version unificada"],
    ["otros nuevas 3 trompetas", "8,9", "nuevos agregados trompetas", "172,173", "el chubasco version unificada"],
    ["otros nuevas 3 trompetas", "10,11", "nuevos agregados trompetas", "174,175", "amaneci en tus brazos version unificada noperi"],
-   ["trompetas baile", "19", "trompetas baile", "16", "danzon nereidas"],
    ["trompetas baile", "20", "trompetas baile", "17", "de rodillas te pido"],
-   ["trompetas baile", "60", "trompetas baile", "16", "danzon nereidas"],
    ["m k escaneo anterior", "1", "m q trompetas", "1", "mananitas al padre"],
    ["m k escaneo anterior", "2", "m q trompetas", "4", "marioneta"],
    ["m k escaneo anterior", "3", "m q trompetas", "5", "mas alla"],
@@ -1190,7 +1207,7 @@ var IDENTICAL_HIDDEN = {
    ["m k escaneo anterior", "113", "m q trompetas", "124", "que te vaya bonito"],
    ["m k escaneo anterior", "114", "m q trompetas", "125", "que te vaya bonito hombre"],
    ["m k escaneo anterior", "115", "m q trompetas", "126", "quiero abrazarte tanto"],
-   ["libros nuevos trompetas", "52", "javier solis trompetas", "118", "virgen de mi soledad"],
+   ["javier solis trompetas", "118", "libros nuevos trompetas", "52", "virgen de mi soledad"],
    ["otros nuevas trompetas", "261,262", "m q trompetas", "113,114", "que chulada de mujer"]
   ],
   armonias: [
@@ -3850,6 +3867,7 @@ document.addEventListener("keydown", function(e){
     if (!document.getElementById("lyrics-edit").classList.contains("hidden")) closeLyricsEdit();
     else if (!document.getElementById("setlist-pick").classList.contains("hidden")) closeSetlistPicker();
     else if (!document.getElementById("setlists").classList.contains("hidden")) closeSetlists();
+    else if (!document.getElementById("confirm-hide").classList.contains("hidden")) closeConfirmHide();
     else if (!document.getElementById("confirm-delete").classList.contains("hidden")) closeConfirmDelete();
     else if (!document.getElementById("localdb").classList.contains("hidden")) closeLocalDb();
     else if (!document.getElementById("score-menu").classList.contains("hidden")) closeScoreMenu();
@@ -3867,7 +3885,7 @@ document.addEventListener("keydown", function(e){
       try{ ae.blur(); }catch(e){}
       typing = false;
     }
-    var dialogOpen = !document.getElementById("lyrics-edit").classList.contains("hidden") || !etEl.classList.contains("hidden") || !document.getElementById("addbook").classList.contains("hidden") || !document.getElementById("localdb").classList.contains("hidden") || !document.getElementById("confirm-delete").classList.contains("hidden") || !document.getElementById("setlists").classList.contains("hidden") || !document.getElementById("setlist-pick").classList.contains("hidden");
+    var dialogOpen = !document.getElementById("lyrics-edit").classList.contains("hidden") || !etEl.classList.contains("hidden") || !document.getElementById("addbook").classList.contains("hidden") || !document.getElementById("localdb").classList.contains("hidden") || !document.getElementById("confirm-delete").classList.contains("hidden") || !document.getElementById("confirm-hide").classList.contains("hidden") || !document.getElementById("setlists").classList.contains("hidden") || !document.getElementById("setlist-pick").classList.contains("hidden");
     if (!typing && !dialogOpen){
       var pedalFwd = e.key === "PageDown" || e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " " || e.key === "Spacebar" || e.key === "Enter";
       var pedalBack = e.key === "PageUp" || e.key === "ArrowLeft" || e.key === "ArrowUp";
@@ -4676,6 +4694,7 @@ function refreshScoreMenu(){
   var has = !!(curAdded || cur.song);
   document.getElementById("menu-fav").disabled = !has;
   document.getElementById("menu-delete").disabled = !has;
+  document.getElementById("menu-hide").disabled = !cur.song;
 }
 function openScoreMenu(){
   refreshScoreMenu();
@@ -4842,6 +4861,39 @@ document.getElementById("btn-cd-delete").addEventListener("click", function(){
   renderLetterChips();
   releaseWake(); updateFavFilterBtn();
   returnToIndex();
+});
+
+/* ocultar esta versión (Ivan, 22 dic 2026): solo desde el visor, menú •••,
+   nunca desde el índice. Mismo mecanismo del Editor (mg_editor_v1,
+   "hidden"), reversible desde Editor con Mostrar; el PDF no se toca.
+   Confirmación breve para no ocultarla por accidente. */
+function openConfirmHide(){
+  if (!cur.song) return;
+  closeScoreMenu();
+  document.getElementById("ch-text").textContent = "¿Ocultar «" + currentScoreTitle() + "» en este iPad?";
+  document.getElementById("confirm-hide").classList.remove("hidden");
+}
+function closeConfirmHide(){
+  document.getElementById("confirm-hide").classList.add("hidden");
+}
+document.getElementById("menu-hide").addEventListener("click", openConfirmHide);
+document.getElementById("btn-chide-close").addEventListener("click", closeConfirmHide);
+document.getElementById("btn-ch-cancel").addEventListener("click", closeConfirmHide);
+document.getElementById("confirm-hide").addEventListener("click", function(e){ if (e.target === this) closeConfirmHide(); });
+document.getElementById("btn-ch-hide").addEventListener("click", function(){
+  closeConfirmHide();
+  try{
+    var s = cur.song;
+    if (!s) return;
+    setEditorState(s, "hidden");
+    cur.song = null;
+    document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
+    renderLetterChips();
+    releaseWake();
+    returnToIndex();
+  }catch(e){
+    try{ closeConfirmHide(); }catch(err){}
+  }
 });
 
 /* ---------- base local sin internet: los PDF guardados en este equipo (IndexedDB) ---------- */
@@ -6628,7 +6680,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v46";
+var APP_CACHE = "mg-app-ind-v48";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
