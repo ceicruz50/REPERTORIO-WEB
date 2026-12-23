@@ -332,7 +332,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v50</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v51</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -7084,7 +7084,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v50";
+var APP_CACHE = "mg-app-ind-v51";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/pdf-lib.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
@@ -7098,6 +7098,19 @@ function registerAppWorker(){
        código (caché de la página); los libros guardados en IndexedDB y
        demás datos no se tocan. */
     if (navigator.onLine && reg && reg.update) reg.update().catch(function(){});
+    /* Si entra una versión nueva mientras la app está abierta, recargar
+       UNA vez para mostrarla (sin borrar icono ni libros: IndexedDB no
+       se toca). Guardia en sessionStorage contra bucles. */
+    if (!window.__mgSwReloadGuard && navigator.serviceWorker.controller) {
+      window.__mgSwReloadGuard = true;
+      navigator.serviceWorker.addEventListener("controllerchange", function(){
+        try {
+          if (sessionStorage.getItem("mg_sw_reloaded") === APP_CACHE) return;
+          sessionStorage.setItem("mg_sw_reloaded", APP_CACHE);
+        } catch(e) {}
+        window.location.reload();
+      });
+    }
     return reg;
   }).catch(function(){ return null; });
 }

@@ -4,7 +4,7 @@
    lo del mismo origen; lo de otros orígenes (los PDF de los libros en
    Google Drive) NO se intercepta: la app los descarga o los lee de
    IndexedDB como siempre. */
-var CACHE = "mg-app-ind-v50";
+var CACHE = "mg-app-ind-v51";
 var SHELL = [
   "./",
   "index.html",
@@ -30,7 +30,12 @@ var SHELL = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE).then(function (cache) {
-      return cache.addAll(SHELL);
+      /* Cada archivo por separado: si uno falta en el servidor (404),
+         NO debe tumbar la instalación entera ni dejar al iPad en la
+         versión vieja (pasó con assets/pdf-lib.min.js en v50). */
+      return Promise.all(SHELL.map(function (u) {
+        return cache.add(u).catch(function () {});
+      }));
     }).then(function () { return self.skipWaiting(); })
   );
 });
