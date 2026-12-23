@@ -72,7 +72,7 @@
   .searchbox:focus-within{ border-color:var(--gold-hi); }
   .searchbox input{ flex:1; min-width:0; background:none; border:0; outline:0; color:var(--ink); font-size:17px; font-weight:300; height:46px; }
   .searchbox input::placeholder{ color:var(--muted); }
-  .btn-clear{ flex:none; width:38px; height:38px; border-radius:50%; color:var(--muted); font-size:17px; display:flex; align-items:center; justify-content:center; }
+  .btn-clear{ flex:none; min-width:74px; height:38px; padding:0 14px; border-radius:999px; border:1px solid var(--line2); background:rgba(201,168,106,.10); color:var(--gold-hi); font-size:14px; font-weight:600; letter-spacing:.02em; display:flex; align-items:center; justify-content:center; } .btn-clear:active{ background:rgba(201,168,106,.22); }
   .chips{ display:flex; gap:2px; max-width:780px; margin:12px auto 0; overflow-x:auto; scrollbar-width:none; }
   .chips::-webkit-scrollbar{ display:none; }
   .chip{ flex:none; min-height:40px; padding:0 16px; border-radius:0; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--muted); font-weight:400; font-size:14px; letter-spacing:.12em; text-transform:uppercase; }
@@ -332,7 +332,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v44</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v45</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -345,7 +345,7 @@
       <div class="searchbox">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a99c7d" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16 L21.5 21.5"/></svg>
         <input id="search-input" type="search" inputmode="search" autocomplete="off" autocapitalize="off" placeholder="Buscar canción…" aria-label="Buscar canción" />
-        <button class="btn-clear hidden" id="btn-clear" type="button" aria-label="Borrar búsqueda">✕</button>
+        <button class="btn-clear hidden" id="btn-clear" type="button" aria-label="Borrar búsqueda">Borrar</button>
       </div>
     </div>
     <div class="variant-picker" data-variant-picker>
@@ -476,6 +476,7 @@
       <div class="searchbox">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a99c7d" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16 L21.5 21.5"/></svg>
         <input id="qs-input" type="search" inputmode="search" autocomplete="off" autocapitalize="off" placeholder="Buscar canción…" aria-label="Buscar canción" />
+        <button class="btn-clear hidden" id="btn-qs-clear" type="button" aria-label="Borrar búsqueda">Borrar</button>
       </div>
       <button class="btn-back" id="btn-qs-close" type="button" aria-label="Cerrar búsqueda">✕</button>
     </div>
@@ -2881,7 +2882,10 @@ searchInput.addEventListener("input", function(){
   searchTimer = setTimeout(function(){ indexRenderLimit = 80; renderIndex(); scrollIndexTop(); }, 60);
 });
 btnClear.addEventListener("click", function(){
-  searchInput.value = ""; indexRenderLimit = 80; renderIndex(); scrollIndexTop(); searchInput.focus();
+  clearTimeout(searchTimer);
+  searchInput.value = ""; btnClear.classList.add("hidden");
+  indexRenderLimit = 80; renderIndex(); scrollIndexTop();
+  try{ searchInput.focus({preventScroll:true}); }catch(e){}
 });
 document.getElementById("btn-fav-filter").addEventListener("click", function(){
   favOnly = !favOnly;
@@ -3815,12 +3819,18 @@ function renderQS(){
   });
 }
 var qsTimer = null;
+var btnQsClear = document.getElementById("btn-qs-clear");
 qsInput.addEventListener("input", function(){
+  if (btnQsClear) btnQsClear.classList.toggle("hidden", !qsInput.value);
   clearTimeout(qsTimer); qsTimer = setTimeout(renderQS, 60);
+});
+if (btnQsClear) btnQsClear.addEventListener("click", function(){
+  clearTimeout(qsTimer); qsInput.value = ""; btnQsClear.classList.add("hidden"); renderQS();
+  try{ qsInput.focus({preventScroll:true}); }catch(e){}
 });
 function openQS(){
   qsEl.classList.remove("hidden");
-  qsInput.value = "";
+  qsInput.value = ""; if (btnQsClear) btnQsClear.classList.add("hidden");
   renderQS();
   setTimeout(function(){ qsInput.focus({preventScroll:true}); }, 60);
 }
@@ -6618,7 +6628,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v44";
+var APP_CACHE = "mg-app-ind-v45";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
