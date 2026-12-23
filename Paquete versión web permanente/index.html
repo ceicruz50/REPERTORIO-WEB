@@ -160,7 +160,7 @@
   .variant-btn-tx{ flex:1; text-align:left; font-weight:300; }
   .variant-btn-tx b{ color:var(--gold-hi); font-weight:600; }
   .variant-caret{ color:var(--gold-hi); font-size:14px; }
-  .variant-menu{ position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:60; background:#0b0b0b; border:1px solid var(--line2); border-radius:16px; overflow:hidden; box-shadow:0 18px 44px rgba(0,0,0,.7); }
+  .variant-menu{ position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:60; background:#0b0b0b; border:1px solid var(--line2); border-radius:16px; overflow-y:auto; max-height:calc(100dvh - 96px - var(--sat)); -webkit-overflow-scrolling:touch; box-shadow:0 18px 44px rgba(0,0,0,.7); }
   .variant-opt{ display:flex; align-items:center; gap:12px; width:100%; padding:10px 16px 10px 10px; min-height:62px; background:transparent; color:var(--ink); font-size:16.5px; text-align:left; border-bottom:1px solid rgba(255,255,255,.06); }
   .variant-opt:last-child{ border-bottom:0; }
   .variant-opt:active{ background:rgba(201,168,106,.1); }
@@ -332,7 +332,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v54</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v55</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -387,6 +387,7 @@
       <button class="btn-add-mini" id="btn-editor-index" type="button">Editor</button>
       <button class="btn-add-mini" id="btn-extra-toggle" type="button" aria-pressed="true">Repertorio extra: activado</button>
       <button class="btn-add-mini" id="btn-dups-toggle" type="button" aria-pressed="false">Mostrar repetidas: desactivado</button>
+      <button class="btn-add-mini" id="btn-export-book-index" type="button">Descargar libro actual</button>
     </div>
   </div>
   <div class="listwrap" id="song-list"></div>
@@ -452,6 +453,18 @@
     <button type="button" id="menu-delpage" class="danger" role="menuitem">
       <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6"/></svg></span>
       <span class="sm-tx">Eliminar hoja del PDF…<small>Quita esta hoja del libro guardado en este iPad, con respaldo</small></span>
+    </button>
+    <button type="button" id="menu-export-book" role="menuitem">
+      <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg></span>
+      <span class="sm-tx">Descargar libro actual<small>El libro tal como quedó en este iPad, ya limpio, para tu carpeta</small></span>
+    </button>
+    <button type="button" id="menu-backup-book" role="menuitem">
+      <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M12 17v-7"/><path d="M8.5 13.5 12 10l3.5 3.5"/></svg></span>
+      <span class="sm-tx">Descargar respaldo<small>La copia completa guardada antes de eliminar hojas</small></span>
+    </button>
+    <button type="button" id="menu-restore-book" role="menuitem">
+      <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 6"/><path d="M4 4v6h6"/></svg></span>
+      <span class="sm-tx"><span id="menu-restore-label">Restaurar respaldo</span><small>Devuelve el libro completo como estaba antes de la limpieza</small></span>
     </button>
     <button type="button" id="menu-delete" class="danger" role="menuitem">
       <span class="sm-ic" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></svg></span>
@@ -555,6 +568,19 @@
         <button class="cd-cancel" id="btn-dp-restore" type="button">Restaurar respaldo</button>
         <button class="cd-cancel" id="btn-dp-export" type="button">Descargar libro actual</button>
       </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ============ DESCARGAR LIBRO ACTUAL (limpieza) ============ -->
+<div id="export-books" class="hidden" role="dialog" aria-modal="true" aria-label="Descargar libro actual">
+  <div class="ab-panel">
+    <div class="ab-head"><h2>Descargar libro actual</h2><button class="btn-back" id="btn-eb-close" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="ab-body">
+      <p class="ab-scope">Elige el libro de esta sección: se descarga tal como quedó en este iPad, ya limpio, para sustituirlo en tu carpeta de archivos. La app no puede tocar tu carpeta directamente.</p>
+      <div class="ab-status" id="eb-status" role="status"></div>
+      <div id="eb-list"></div>
     </div>
   </div>
 </div>
@@ -4833,7 +4859,7 @@ function downloadBlobFile(blob, name){
   document.body.appendChild(a);
   a.click();
   try{ a.remove(); }catch(e){}
-  setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
+  setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
 }
 function shareCurrentScore(){
   closeScoreMenu();
@@ -5146,6 +5172,68 @@ function ldbDeleteStrict(store, key){
     });
   }).catch(function(){ return false; });
 }
+
+/* Sello de limpieza dentro del PDF (Ivan, 23 dic 2026: «las otras
+   ipads detectaran el cambio cuando le pase los archivos pdf ya
+   limpio? No puede ocurrir ningún error y que al abrir una canción
+   salga otra»). El libro limpio lleva en sus metadatos las hojas
+   eliminadas en numeración original; al cargarlo en otro iPad la app
+   lo detecta, valida hojas = originales - eliminadas y reacomoda el
+   índice sola. Sin sello válido no se aplica nada. */
+function limpiezaStampText(v, code, origPages, deleted){
+  return "MG-LIMPIEZA:v1:" + v + ":" + code + ":orig=" + origPages + ":deleted=" + deleted.join(",");
+}
+function limpiezaParseStamp(text){
+  var m = /MG-LIMPIEZA:v1:(violines|trompetas|armonias):([^:\s]+):orig=(\d+):deleted=([0-9,]*)/.exec(String(text || ""));
+  if (!m) return null;
+  var orig = parseInt(m[3], 10);
+  var deleted = m[4] ? m[4].split(",").map(function(x){ return parseInt(x, 10); }) : [];
+  deleted = deleted.filter(function(d, i){ return d >= 1 && d <= orig && deleted.indexOf(d) === i; })
+                   .sort(function(a, b){ return a - b; });
+  if (!orig || deleted.length !== (m[4] ? m[4].split(",").length : 0)) return null;
+  return { v: m[1], code: m[2], origPages: orig, deleted: deleted };
+}
+function limpiezaStampValid(stamp, v, code, pages){
+  return !!(stamp && stamp.v === v && stamp.code === code && pages &&
+            stamp.origPages - stamp.deleted.length === pages);
+}
+function limpiezaApplyStamp(v, code, stamp, name){
+  if (!stamp || !stamp.deleted.length) return false;
+  LIMPIEZA[limpiezaKey(v, code)] = { deleted: stamp.deleted.slice(), origPages: stamp.origPages,
+                                     name: name || "", savedAt: Date.now(), fromStamp: true };
+  limpiezaSave();
+  limpiezaApplyBook(v, code);
+  return true;
+}
+function limpiezaReadStamp(file){
+  if (!window.pdfjsLib || !file || !file.arrayBuffer) return Promise.resolve(null);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = "assets/pdf.worker.min.js";
+  return file.arrayBuffer().then(function(buf){
+    return window.pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
+  }).then(function(pdf){
+    return pdf.getMetadata().then(function(md){
+      try{ pdf.destroy(); }catch(e){}
+      var info = (md && md.info) || {};
+      return limpiezaParseStamp([info.Keywords, info.Subject, info.Title].join(" "));
+    });
+  }).catch(function(){ return null; });
+}
+function limpiezaStampedBlob(v, code, blob){
+  var entry = limpiezaEntry(v, code);
+  if (!entry || !(entry.deleted || []).length || !entry.origPages) return Promise.resolve(blob);
+  return blob.arrayBuffer().then(function(buf){
+    return ensurePdfLib().then(function(){
+      return window.PDFLib.PDFDocument.load(buf, { ignoreEncryption: true });
+    }).then(function(doc){
+      if (doc.getPageCount() !== entry.origPages - entry.deleted.length) return blob;
+      doc.setKeywords([limpiezaStampText(v, code, entry.origPages, entry.deleted)]);
+      doc.setSubject(limpiezaStampText(v, code, entry.origPages, entry.deleted));
+      return doc.save({ useObjectStreams: false }).then(function(bytes){
+        return new Blob([bytes], { type: "application/pdf" });
+      });
+    });
+  }).catch(function(){ return blob; });
+}
 function limpiezaBookName(v, code, song){
   var meta = (typeof LOCAL_BOOKS !== "undefined" && LOCAL_BOOKS[code]) || null;
   if (meta && meta.name) return meta.name;
@@ -5211,6 +5299,14 @@ function limpiezaDeletePage(v, code, currentPage, statusFn){
         if (total <= 1) throw new Error("es la única hoja del libro");
         return limpiezaEnsureBackup(v, code, blob, name, total).then(function(){
           doc.removePage(currentPage - 1);
+          var prevDel = ((limpiezaEntry(v, code) || {}).deleted || []).slice();
+          if (prevDel.indexOf(origPage) === -1) prevDel.push(origPage);
+          prevDel.sort(function(a, b){ return a - b; });
+          var origTotal = total + prevDel.length - 1;
+          try{
+            doc.setKeywords([limpiezaStampText(v, code, origTotal, prevDel)]);
+            doc.setSubject(limpiezaStampText(v, code, origTotal, prevDel));
+          }catch(e){}
           return doc.save({ useObjectStreams: false }).then(function(bytes){
             say("Revisando el libro nuevo…");
             return window.PDFLib.PDFDocument.load(bytes).then(function(check){
@@ -5354,8 +5450,10 @@ document.getElementById("btn-dp-export").addEventListener("click", function(){
   var statusEl = document.getElementById("dp-status");
   ldbGetBlob(ctx.code).then(function(blob){
     if (!blob){ statusEl.textContent = "Ese libro no está guardado en este iPad."; return; }
-    downloadBlobFile(blob, ctx.name);
-    statusEl.textContent = "Libro actual descargado: «" + ctx.name + "».";
+    return limpiezaStampedBlob(ctx.v, ctx.code, blob).then(function(out){
+      downloadBlobFile(out, ctx.name);
+      statusEl.textContent = "Libro actual descargado: «" + ctx.name + "». Lleva su limpieza escrita: al cargarlo en otro iPad el índice se reacomoda solo.";
+    });
   }).catch(function(){ statusEl.textContent = "No se pudo leer el libro."; });
 });
 document.getElementById("btn-dp-restore").addEventListener("click", function(){
@@ -5387,6 +5485,103 @@ document.getElementById("btn-dp-restore").addEventListener("click", function(){
       dpBusy = false;
       statusEl.textContent = "No se restauró: " + ((err && err.message) || "hubo un problema") + ".";
     });
+});
+
+/* TEMPORAL LIMPIEZA: las mismas acciones del diálogo, visibles en el menú */
+document.getElementById("menu-export-book").addEventListener("click", function(){
+  var ctx = dpContext(); if (!ctx || dpBusy) return;
+  closeScoreMenu();
+  ldbGetBlob(ctx.code).then(function(blob){
+    if (!blob){ showToast("Ese libro no está guardado en este iPad"); return; }
+    return limpiezaStampedBlob(ctx.v, ctx.code, blob).then(function(out){
+      downloadBlobFile(out, ctx.name);
+      showToast("Libro actual descargado: «" + ctx.name + "»");
+    });
+  }).catch(function(){ showToast("No se pudo leer el libro"); });
+});
+document.getElementById("menu-backup-book").addEventListener("click", function(){
+  var ctx = dpContext(); if (!ctx || dpBusy) return;
+  closeScoreMenu();
+  ldbGetStrict("respaldos", ctx.code).then(function(rec){
+    if (!rec || !rec.blob){ showToast("Todavía no hay respaldo: se crea antes de la primera eliminación"); return; }
+    downloadBlobFile(rec.blob, "RESPALDO - " + rec.name);
+    showToast("Respaldo descargado: «RESPALDO - " + rec.name + "» (" + rec.pages + " hojas)");
+  }).catch(function(){ showToast("No se pudo leer el respaldo"); });
+});
+document.getElementById("menu-restore-book").addEventListener("click", function(){
+  var ctx = dpContext(); if (!ctx || dpBusy) return;
+  var label = document.getElementById("menu-restore-label");
+  if (this.getAttribute("data-confirm") !== "1"){
+    this.setAttribute("data-confirm", "1");
+    label.textContent = "¿Seguro? Toca otra vez para restaurar";
+    var btn = this;
+    setTimeout(function(){ btn.removeAttribute("data-confirm"); label.textContent = "Restaurar respaldo"; }, 5000);
+    return;
+  }
+  this.removeAttribute("data-confirm");
+  label.textContent = "Restaurar respaldo";
+  closeScoreMenu();
+  dpBusy = true;
+  limpiezaRestore(ctx.v, ctx.code, function(m){ showToast(m); })
+    .then(function(rec){
+      dpBusy = false;
+      showToast("Respaldo restaurado: «" + rec.name + "» con " + rec.pages + " hojas");
+      document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
+      renderLetterChips(); renderBookChips();
+      cur.song = null;
+      releaseWake();
+      returnToIndex();
+    })
+    .catch(function(err){
+      dpBusy = false;
+      showToast("No se restauró: " + ((err && err.message) || "hubo un problema"));
+    });
+});
+
+/* TEMPORAL LIMPIEZA: Descargar libro actual desde el Menú principal */
+function exportBookCodes(v){
+  var codes = [], seen = {};
+  function add(c){ if (c && !seen[c]){ seen[c] = 1; codes.push(c); } }
+  ((typeof VAR_BOOKS !== "undefined" && VAR_BOOKS[v]) || []).forEach(function(b){ add(b.code); });
+  var list = (v === "violines") ? SONGS : ((typeof VAR_SONGS !== "undefined" && VAR_SONGS[v]) || []);
+  list.forEach(function(s){ add(s.b); });
+  if (v === "trompetas") add("MISA_T");
+  return codes;
+}
+function openExportBooks(){
+  var v = currentVariant;
+  var listEl = document.getElementById("eb-list");
+  var statusEl = document.getElementById("eb-status");
+  statusEl.textContent = "";
+  listEl.innerHTML = "";
+  exportBookCodes(v).forEach(function(code){
+    var row = document.createElement("div");
+    row.className = "cd-actions";
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "cd-cancel";
+    btn.textContent = "Descargar · " + bookLabel(code);
+    btn.addEventListener("click", function(){
+      var name = limpiezaBookName(v, code, null);
+      statusEl.textContent = "Preparando «" + name + "»…";
+      ldbGetBlob(code).then(function(blob){
+        if (!blob){ statusEl.textContent = "«" + bookLabel(code) + "» no está guardado en este iPad: cárgalo primero en «Libros sin internet»."; return; }
+        return limpiezaStampedBlob(v, code, blob).then(function(out){
+          downloadBlobFile(out, name);
+          statusEl.textContent = "Libro actual descargado: «" + name + "». Búscalo en Descargas y sustitúyelo en tu carpeta. Lleva su limpieza escrita: al cargarlo en otro iPad el índice se reacomoda solo, ninguna canción abre otra.";
+        });
+      }).catch(function(){ statusEl.textContent = "No se pudo leer ese libro en este iPad."; });
+    });
+    row.appendChild(btn);
+    listEl.appendChild(row);
+  });
+  document.getElementById("export-books").classList.remove("hidden");
+}
+document.getElementById("btn-export-book-index").addEventListener("click", openExportBooks);
+document.getElementById("btn-eb-close").addEventListener("click", function(){
+  document.getElementById("export-books").classList.add("hidden");
+});
+document.getElementById("export-books").addEventListener("click", function(e){
+  if (e.target === this) this.classList.add("hidden");
 });
 limpiezaApplyAll();
 
@@ -5946,17 +6141,23 @@ function saveLocalPdf(file, forcedCode){
     if (!code) return { ok: false, name: file.name };
     var expected = BOOK_PAGES[code] || 0;
     var modified = !!(pages && expected && pages !== expected);
+    return limpiezaReadStamp(file).then(function(stamp){
     return ldbPutBook(code, file, { name: file.name, size: file.size, pages: pages }).then(function(){
-      /* Libro cargado de nuevo desde archivo: la limpieza manual de
-         ese libro ya no aplica (el archivo manda). */
+      /* Libro cargado de nuevo: si trae sello de limpieza válido para
+         este libro, se aplica y el índice se reacomoda solo; si no,
+         la limpieza manual anterior ya no aplica (el archivo manda). */
       ["violines", "trompetas"].forEach(function(vv){
         if (limpiezaEntry(vv, code)){ delete LIMPIEZA[limpiezaKey(vv, code)]; limpiezaSave(); limpiezaApplyBook(vv, code); }
       });
+      var stampV = (code === "MISA_T") ? "trompetas" : "violines";
+      if (limpiezaStampValid(stamp, stampV, code, pages))
+        limpiezaApplyStamp(stampV, code, stamp, file.name);
       LOCAL_BOOKS[code] = { name: file.name, size: file.size, pages: pages, savedAt: Date.now() };
       delete LOCAL_PDF_DOCS[code];
       Object.keys(LOCAL_PAGE_CACHE).forEach(function(k){ if (k.indexOf(code + ":") === 0){ URL.revokeObjectURL(LOCAL_PAGE_CACHE[k]); delete LOCAL_PAGE_CACHE[k]; } });
       delete ldbPrompted[code];
       return { ok: true, code: code, name: file.name, modified: modified, got: pages, expected: expected };
+    });
     });
   });
 }
@@ -6402,6 +6603,7 @@ function processVariantFiles(fileList, statusEl, opts){
         skippedNames.push("«" + bookName + "» (es de otra variante)");
         renderLdbList(); return;
       }
+      var stampPromise = limpiezaReadStamp(file);
       return file.arrayBuffer().then(function(buf){
         return window.pdfjsLib.getDocument({ data: buf }).promise;
       }).then(function(pdf){
@@ -6481,6 +6683,15 @@ function processVariantFiles(fileList, statusEl, opts){
           return ldbPutBook(code, file, { name: file.name, size: file.size, pages: total }).then(function(){
             upsertBook(clean.extra);
             clean.songs.forEach(function(sd){ VAR_SONGS[v].push(hydrateVarSong(v, { t: sd.t, b: code, bl: sd.bl, p: sd.p, duda: sd.duda }, VAR_SONGS[v].length)); });
+            /* Libro limpio con sello: el índice integrado trae hojas
+               originales; se reacomoda solo para que ninguna canción
+               abra otra. Sin sello válido no se toca nada. */
+            stampPromise.then(function(stamp){
+              if (limpiezaStampValid(stamp, v, code, total)){
+                limpiezaApplyStamp(v, code, stamp, file.name);
+                persistVariantCatalogs(); applyVariant(v);
+              }
+            });
             addedNames.push("«" + bookName + "» (" + clean.songs.length + (clean.songs.length === 1 ? " canción" : " canciones") + ")");
           });
         }
@@ -7197,7 +7408,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v54";
+var APP_CACHE = "mg-app-ind-v55";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/pdf-lib.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
