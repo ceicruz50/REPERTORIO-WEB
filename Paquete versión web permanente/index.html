@@ -333,7 +333,7 @@
   </div>
 
   <div class="cover-foot">
-    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v61</span>
+    Archivo del Mariachi Guadalajara. <span class="cover-version" id="app-version">v63</span>
     <button type="button" id="btn-original-cover">Ver la portada original</button>
   </div>
 </section>
@@ -775,7 +775,20 @@ var BOOK_LABELS = {AD:"Libro A-D", E:"Libro E", L:"Libro L", PZ:"Libro P-Z", MIS
    modifica su PDF (anotaciones, hojas de más o de menos) y conserva el
    nombre, se acepta aunque cambie el nº de páginas. */
 var BOOK_FILES = {AD:"LIBRO VERSION 1.pdf", E:"LIBRO_E.pdf", L:"LIBRO_L.pdf", PZ:"LIBRO_P-Z.pdf", MISA_V:"LIBRO_MISA_VIOLINES.pdf", MISA_T:"LIBRO_MISA_TROMPETAS.pdf", PAP_V:"Papeles Actualizados (Violines).pdf", LN_V:"Libros Nuevos (Violines).pdf", JSV:"Javier Solís (Violines).pdf", TB_V:"Tequila Brass (Violines).pdf", ON_V:"Otros nuevas (Violines).pdf", ON2_V:"Otros nuevas 2 (Violines).pdf", MG_V:"Maribel Guardia (Violines).pdf", MISA2_V:"Misa nuevas (Violines).pdf", ON3_V:"Otros nuevas 3 (Violines).pdf", NUEVOS_V:"Nuevos agregados (Violines).pdf"};
-function expectedBookFile(code){ return BOOK_FILES[code] || ((BOOK_LABELS[code] || code) + ".pdf"); }
+function expectedBookFile(code){
+  if (BOOK_FILES[code]) return BOOK_FILES[code];
+  /* v62: un libro de variante (VT:n/VA:n) se nombra por su archivo real,
+     no «VT:3.pdf»: el aviso de faltante debe decir qué PDF buscar. */
+  if (typeof VAR_BOOKS !== "undefined"){
+    for (var v in VAR_BOOKS){
+      var bs = VAR_BOOKS[v] || [];
+      for (var i = 0; i < bs.length; i++)
+        if (bs[i].code === code && (bs[i].fileName || bs[i].name))
+          return bs[i].fileName || (bs[i].name + ".pdf");
+    }
+  }
+  return (BOOK_LABELS[code] || code) + ".pdf";
+}
 function fileNameMatchesBook(fileName, code){
   var want = BOOK_FILES[code];
   if (!want || !fileName) return false;
@@ -1902,6 +1915,28 @@ repairTrompetasClean();
     add(e.title, e.key, "NUEVOS_V", "Nuevos agregados (Violines)", "Violines", e.pages);
   });
 })();
+/* v63 (Ivan, 25 dic 2026, informe de pruebas v62): las canciones
+   agregadas arriba (Juliantla, Tres días, villancicos y extras de
+   Nuevos agregados) entraban SIN normalizar (nt/idx/letter) porque
+   el bucle que normaliza el catálogo corre antes. Al arrancar,
+   repeatedSongs ordenaba con compareSongsAlpha, tronaba con
+   a.nt undefined ANTES de initLocalDb, y la app nunca leía los
+   libros guardados: panel en 0 y pedía cargar otra vez en vivo.
+   Ahora todo el catálogo se normaliza al final, tras los push,
+   conservando el idx que ya tenía cada canción (favoritos y
+   setlists no se mueven) y dando idx nuevo solo a las que no
+   traían. */
+(function(){
+  var maxIdx = -1;
+  SONGS.forEach(function(sg){ if (typeof sg.idx === "number" && sg.idx > maxIdx) maxIdx = sg.idx; });
+  SONGS.forEach(function(sg){
+    if (typeof sg.idx !== "number") sg.idx = ++maxIdx;
+    sg.nt = norm(sg.t); sg.nd = norm(sg.d || ""); sg.nk = norm(sg.k || sg.t);
+    sg.na = searchAliasesFor(sg.t); sg.letter = letterOf(sg.t);
+    delete sg._fields; delete sg._tokens; delete sg._nbl;
+    applyTitleOverride(sg);
+  });
+})();
 var MISA_T_SONGS = SONGS.filter(function(s){ return s.b === "MISA_T"; });
 /* Libros que muestra el menú de Violines (solo los suyos). */
 var VIOLIN_BOOK_CODES = ["AD", "E", "L", "PZ", "MISA_V", "PAP_V", "LN_V", "JSV", "TB_V", "ON_V", "NUEVOS_V"];
@@ -2577,10 +2612,13 @@ function bookSongs(book){
 function compareSongsAlpha(a, b){
   /* La letra manda en el grupo: «23 de Infantería» va en la D (como su
      encabezado), no antes de la A por empezar con número. */
-  var al = a.letter === "?" ? "ZZ" : a.letter, bl2 = b.letter === "?" ? "ZZ" : b.letter;
+  /* v63: nunca tronar con una canción sin normalizar. */
+  var aLet = a.letter || letterOf(a.t || ""), bLet = b.letter || letterOf(b.t || "");
+  var al = aLet === "?" ? "ZZ" : aLet, bl2 = bLet === "?" ? "ZZ" : bLet;
   if (al < bl2) return -1;
   if (al > bl2) return 1;
-  var at = a.nt.replace(/^[^a-z]+/, ""), bt = b.nt.replace(/^[^a-z]+/, "");
+  var at = (a.nt || norm(a.t || "")).replace(/^[^a-z]+/, ""),
+      bt = (b.nt || norm(b.t || "")).replace(/^[^a-z]+/, "");
   if (at < bt) return -1;
   if (at > bt) return 1;
   var ab = a._nbl || (a._nbl = norm(a.bl || "")), bb = b._nbl || (b._nbl = norm(b.bl || ""));
@@ -2588,7 +2626,7 @@ function compareSongsAlpha(a, b){
   if (ab > bb) return 1;
   var ap = (a.p && a.p[0]) || 0, bp = (b.p && b.p[0]) || 0;
   if (ap !== bp) return ap - bp;
-  return a.idx - b.idx;
+  return (a.idx || 0) - (b.idx || 0);
 }
 function findSongByPage(book, p){
   var list = activeSongs();
@@ -3179,12 +3217,12 @@ function loadPageImage(book, p, after){
     clearTimeout(loadTimer);
     if (seq !== viewerLoadSeq || (err && err.superseded)) return;
     if (typeof hasLocalBook === "function" && hasLocalBook(book)){
-      vLoading.textContent = "No se pudo abrir la hoja desde el PDF guardado de " + (BOOK_LABELS[book] || book) + ". Desliza a otra hoja o vuelve a intentarlo.";
+      vLoading.textContent = "No se pudo abrir la hoja desde el PDF guardado de " + bookLabel(book) + ". Desliza a otra hoja o vuelve a intentarlo.";
     } else if (!DRIVE_BOOK_URLS[book]){
-      vLoading.textContent = "Este libro se abre desde el PDF guardado en este equipo: elige el PDF de " + (BOOK_LABELS[book] || "Misa") + " una vez en «Libros sin internet» y queda guardado.";
+      vLoading.textContent = "Este libro se abre desde el PDF guardado en este equipo: elige el PDF de " + bookLabel(book) + " una vez en «Libros sin internet» y queda guardado.";
       if (typeof promptMissingBook === "function") promptMissingBook(book);
     } else if (!navigator.onLine){
-      vLoading.textContent = "Sin internet y " + (BOOK_LABELS[book] || book) + " aún no está guardado en este equipo.";
+      vLoading.textContent = "Sin internet y " + bookLabel(book) + " aún no está guardado en este equipo.";
       if (typeof promptMissingBook === "function") promptMissingBook(book);
     } else {
       vLoading.textContent = "No se pudo cargar la hoja del libro en línea. Revisa tu conexión, o guarda el PDF del libro en «Libros sin internet» para abrirlo sin conexión.";
@@ -5557,16 +5595,21 @@ function panelBookRows(v){
     VIOLIN_BOOK_CODES.forEach(function(code){
       var meta = LOCAL_BOOKS[code];
       var outdated = isOutdatedOtrosNuevas(code);
+      /* v63: «Guardado» solo si el PDF existe en el equipo; el
+         registro (meta) solo no basta. Antes de que IndexedDB
+         responda no se acusa faltante. */
+      var present = !LOCAL_DB_READY || pdfPresent(code);
       rows.push({ label: BOOK_LABELS[code], file: expectedBookFile(code), files: [expectedBookFile(code)],
         pages: BOOK_PAGES[code], code: code, meta: meta || null,
-        state: outdated ? "outdated" : (meta ? "saved" : "missing") });
+        state: outdated ? "outdated" : ((meta && present) ? "saved" : "missing") });
     });
     return rows;
   }
   if (v === "trompetas"){
     var mm = LOCAL_BOOKS.MISA_T;
     rows.push({ label: BOOK_LABELS.MISA_T, file: expectedBookFile("MISA_T"), files: [expectedBookFile("MISA_T")],
-      pages: BOOK_PAGES.MISA_T, code: "MISA_T", meta: mm || null, state: mm ? "saved" : "missing" });
+      pages: BOOK_PAGES.MISA_T, code: "MISA_T", meta: mm || null,
+      state: (mm && (!LOCAL_DB_READY || pdfPresent("MISA_T"))) ? "saved" : "missing" });
   }
   var books = (VAR_BOOKS[v] || []).slice();
   var used = {};
@@ -5601,6 +5644,15 @@ function panelBookRows(v){
     savedBooks.forEach(function(b){ used[b.code] = 1; });
     var outdated = !!(full && exp.files[0] === OTROS_NUEVAS_FILE[v] && full.pages && full.pages < exp.pages);
     var complete = !!full || (exp.parts && partBooks.length >= exp.parts.length);
+    /* v62 (Ivan, 25 dic 2026): el panel marcaba 12/12 «Guardado» solo
+       porque el catalogo (VAR_BOOKS) traia el libro, aunque su PDF ya
+       no estuviera en IndexedDB, y al abrir «A mi manera» (A-E Parte 1)
+       el visor salia negro pidiendo el PDF de Misa. Guardado de verdad
+       = PDF presente en este equipo; si falta, la fila lo dice. Antes
+       de que IndexedDB responda al arrancar no se acusa faltante. */
+    if (complete && typeof LOCAL_DB_READY !== "undefined" && LOCAL_DB_READY &&
+        savedBooks.some(function(b){ return !pdfPresent(b.code); }))
+      complete = false;
     rows.push({ label: exp.label, file: exp.files[0], files: exp.files, parts: exp.parts || null,
       pages: exp.pages, books: savedBooks, missingParts: missingParts,
       state: outdated ? "outdated" : (complete ? "saved" : "missing") });
@@ -5612,7 +5664,8 @@ function panelBookRows(v){
     var mixed = v === "armonias" ? mixedArmoniasInfo(b.fileName, b.pages) : null;
     rows.push({ label: b.name || String(b.fileName || "").replace(/\.pdf$/i, ""), file: b.fileName || "",
       files: [b.fileName || ""], pages: b.pages || 0, books: [b], mixed: mixed,
-      state: isDuplicateBook(v, b) ? "duplicate" : (mixed ? "mixed" : "saved"), extra: true });
+      state: isDuplicateBook(v, b) ? "duplicate" : (mixed ? "mixed" :
+        (typeof LOCAL_DB_READY !== "undefined" && LOCAL_DB_READY && !pdfPresent(b.code)) ? "missing" : "saved"), extra: true });
   });
   return rows;
 }
@@ -5655,6 +5708,12 @@ function otherVariantBookFile(v, fileName){
   return owners.length ? owners[0] : "";
 }
 var LOCAL_BOOKS = {};       /* código -> {name, size, pages, savedAt} */
+var LOCAL_DB_READY = false; /* v62: true cuando IndexedDB ya respondio al arrancar */
+var LOCAL_PDF_KEYS = {};    /* v63: codigos cuyo PDF existe de verdad en IndexedDB (clave en "books") */
+function pdfPresent(code){
+  return !!(LOCAL_PDF_KEYS[code] || LOCAL_BLOBS_MEM[code]);
+}
+var LOCAL_DELETED_CODES = {}; /* quitados en esta sesion: el arranque no los resucita */
 var LOCAL_BLOBS_MEM = {};   /* código -> Blob (respaldo en memoria si IndexedDB no está disponible) */
 var LOCAL_PDF_DOCS = {};    /* código -> Promise del documento pdf.js */
 var PDF_DOC_LRU = [];       /* v32: documentos pdf.js abiertos, máx. 3 */
@@ -5686,11 +5745,15 @@ var ldbTargetBook = "";
 var ldbPrompted = {};
 var ldbDbPromise = null;
 
-function hasLocalBook(code){ return !!LOCAL_BOOKS[code]; }
+function hasLocalBook(code){
+  if (!LOCAL_BOOKS[code]) return false;
+  /* v63: con IndexedDB ya leida, registro sin PDF no cuenta guardado. */
+  return !LOCAL_DB_READY || pdfPresent(code);
+}
 function isOutdatedOtrosNuevas(code){
   return code === "ON_V" && LOCAL_BOOKS[code] && LOCAL_BOOKS[code].pages && LOCAL_BOOKS[code].pages < BOOK_PAGES.ON_V;
 }
-function missingLocalBooks(){ return localBookCodes().filter(function(c){ return !LOCAL_BOOKS[c] || isOutdatedOtrosNuevas(c); }); }
+function missingLocalBooks(){ return localBookCodes().filter(function(c){ return !hasLocalBook(c) || isOutdatedOtrosNuevas(c); }); }
 
 function ldbOpen(){
   if (ldbDbPromise) return ldbDbPromise;
@@ -5752,9 +5815,15 @@ function ldbAllMeta(){
         };
       }
       tx.oncomplete = function(){
+        /* v63: el registro (meta) sin su PDF en "books" NO cuenta
+           guardado: se descarta aqui. Antes el panel marcaba
+           «Guardado» aunque el PDF ya no estuviera. */
+        var present = {};
         keys.forEach(function(code){
+          present[code] = true;
           if (!out[code]) out[code] = { name: "", size: 0, pages: BOOK_PAGES[code] || 0, savedAt: 0 };
         });
+        Object.keys(out).forEach(function(code){ if (!present[code]) delete out[code]; });
         resolve(out);
       };
       tx.onerror = function(){ reject(tx.error); };
@@ -5770,10 +5839,14 @@ function ldbPutBook(code, blob, meta){
       var when = Date.now();
       tx.objectStore("books").put({ blob: blob, name: meta.name, size: meta.size, pages: meta.pages, savedAt: when }, code);
       if (hasMeta) tx.objectStore("meta").put({ name: meta.name, size: meta.size, pages: meta.pages, savedAt: when }, code);
-      tx.oncomplete = function(){ resolve(true); };
+      tx.oncomplete = function(){ LOCAL_PDF_KEYS[code] = true; resolve(true); };
       tx.onerror = function(){ reject(tx.error); };
       tx.onabort = function(){ reject(tx.error || new Error("guardado interrumpido")); };
     });
+  }).catch(function(err){
+    if (LOCAL_BLOBS_MEM[code] === blob) delete LOCAL_BLOBS_MEM[code];
+    delete LOCAL_PDF_KEYS[code];
+    throw err;
   }); /* v59: si IndexedDB rechaza (sin espacio), el error SUBE: antes se
           tragaba y el panel marcaba «Guardado» solo en memoria; al cerrar
           y abrir, el libro ya no estaba y pedía cargarlo otra vez. */
@@ -5793,6 +5866,8 @@ function ldbGetBlob(code){
   });
 }
 function ldbDeleteBook(code){
+  LOCAL_DELETED_CODES[code] = true;
+  delete LOCAL_PDF_KEYS[code];
   delete LOCAL_BLOBS_MEM[code];
   delete LOCAL_PDF_DOCS[code];
   Object.keys(LOCAL_PAGE_CACHE).forEach(function(k){
@@ -5888,9 +5963,39 @@ function getRemotePdfDoc(code){
 }
 /* La fuente manda: si el libro está guardado en este equipo, se usa ese PDF
    (funciona sin internet); si no, se usa el PDF público de Drive. */
+function variantBookByCode(code){
+  if (typeof VAR_BOOKS === "undefined") return null;
+  for (var v in VAR_BOOKS){
+    var bs = VAR_BOOKS[v] || [];
+    for (var i = 0; i < bs.length; i++) if (bs[i].code === code) return bs[i];
+  }
+  return null;
+}
 function getBookPdfDoc(code){
-  if (hasLocalBook(code)) return getLocalPdfDoc(code);
-  return getRemotePdfDoc(code);
+  /* v62/v63: se intenta abrir el PDF guardado aunque LOCAL_BOOKS no
+     liste el codigo (arranque lento, meta perdida o registro no
+     leido), tambien para los libros base de Violines y Misa
+     (AD/E/L/PZ/MISA_V/MISA_T/...), no solo los de variante. Antes
+     Violines se iba directo al enlace/error y la hoja salia negra
+     o pidiendo cargar otra vez aunque el PDF estaba guardado.
+     Si el PDF de verdad no esta y hay enlace en linea, se usa ese;
+     si no, error claro con el nombre correcto del libro. */
+  return getLocalPdfDoc(code).then(function(pdf){
+    LOCAL_PDF_KEYS[code] = true;
+    if (!LOCAL_BOOKS[code]){
+      var b = variantBookByCode(code);
+      LOCAL_BOOKS[code] = { name: (b && (b.fileName || b.name)) ||
+          (typeof expectedBookFile === "function" ? expectedBookFile(code) : "") || "",
+        size: 0, pages: (b && b.pages) || BOOK_PAGES[code] || pdf.numPages || 0,
+        savedAt: Date.now() };
+      if (typeof renderLdbList === "function") renderLdbList();
+      if (typeof updateLocalButtons === "function") updateLocalButtons();
+    }
+    return pdf;
+  }).catch(function(err){
+    if (DRIVE_BOOK_URLS[code]) return getRemotePdfDoc(code);
+    throw err;
+  });
 }
 /* v32 anti-atasco: cola de renders de hojas. Antes cada paso de hoja y
    cada precarga renderizaban en paralelo sin límite ni deduplicación:
@@ -6391,7 +6496,26 @@ document.getElementById("ldb-single-input").addEventListener("change", function(
 function initLocalDb(attempt){
   attempt = attempt || 0;
   ldbAllMeta().then(function(meta){
-    LOCAL_BOOKS = meta || {};
+    /* v62: fusionar con lo ya conocido en esta sesion. Antes esta
+       respuesta tardia pisaba LOCAL_BOOKS y un libro recien cargado
+       dejaba de contar como guardado: panel en verde, visor negro. */
+    var merged = meta || {};
+    /* v63: meta ya viene filtrada a PDF presentes; esas claves son
+       la verdad del panel. Lo cargado en esta sesion (put confirmado)
+       se conserva; lo quitado en la sesion no resucita. */
+    var keys = {};
+    Object.keys(merged).forEach(function(c){ keys[c] = true; });
+    Object.keys(LOCAL_PDF_KEYS).forEach(function(c){ keys[c] = true; });
+    Object.keys(LOCAL_DELETED_CODES).forEach(function(c){ delete merged[c]; delete keys[c]; });
+    Object.keys(LOCAL_BOOKS).forEach(function(c){
+      if (LOCAL_DELETED_CODES[c]) return;
+      /* Registro de sesion sin PDF presente no pisa la verdad. */
+      if (keys[c] || LOCAL_BLOBS_MEM[c]) merged[c] = LOCAL_BOOKS[c];
+      else delete merged[c];
+    });
+    LOCAL_BOOKS = merged;
+    LOCAL_PDF_KEYS = keys;
+    LOCAL_DB_READY = true;
     /* v59: al arrancar NO se borra ningún libro guardado. Antes todo
        código no listado se eliminaba de IndexedDB, y un fallo transitorio
        dejaba LOCAL_BOOKS vacío: las canciones «se borraban» y la app pedía
@@ -6400,8 +6524,9 @@ function initLocalDb(attempt){
     Object.keys(LOCAL_BOOKS).forEach(function(c){
       if (c === "MISA" || /__tmp_limpieza$/.test(c)){ ldbDeleteBook(c); delete LOCAL_BOOKS[c]; }
     });
-    updateLocalButtons();
-    renderLdbList();
+    try{ updateLocalButtons(); }catch(e){}
+    try{ renderLdbList(); }catch(e){}
+    try{ renderBookChips(); renderLetterChips(); }catch(e){}
     /* El panel «Libros sin internet» ya NO se abre solo al arrancar: abrirlo
        automáticamente sumaba trabajo y memoria justo al cargar la página en
        el iPad. El botón de la portada ya dice cuántos libros faltan y el
@@ -6413,8 +6538,9 @@ function initLocalDb(attempt){
       setTimeout(function(){ initLocalDb(attempt + 1); }, attempt === 0 ? 600 : 1800);
       return;
     }
-    updateLocalButtons();
-    renderLdbList();
+    LOCAL_DB_READY = true; /* ya se intento: el panel dice la verdad */
+    try{ updateLocalButtons(); }catch(e){}
+    try{ renderLdbList(); }catch(e){}
   });
 }
 
@@ -7374,7 +7500,7 @@ function importImageFile(file, type, bookTitleInput, songTitleInput){
    también en la raíz, así que su alcance (./) cubre toda la app y la
    página principal sí se sirve desde la caché sin internet. Sin
    lanzador: esta misma página ES la app. */
-var APP_CACHE = "mg-app-ind-v61";
+var APP_CACHE = "mg-app-ind-v63";
 var SHELL_URLS = ["./", "index.html", "manifest.json", "sw.js", "assets/pdf.min.js", "assets/pdf.worker.min.js", "assets/jspdf.umd.min.js", "assets/pdf-lib.min.js", "assets/fonts/cormorant-garamond.woff2", "assets/fonts/cormorant-garamond-italic.woff2", "assets/fonts/public-sans.woff2", "assets/logo-guadalajara.jpg", "assets/portada-foto.jpg", "assets/portada-trompetas.jpg", "assets/portada-armonias.jpg", "assets/portada-libro.jpg", "assets/icon-192.png", "assets/icon-512.png", "assets/apple-touch-icon.png"];
 /* Registro del worker: está en ESTA carpeta, así que su alcance (./)
    cubre esta página (index.html) y todos sus recursos. Se registra de
@@ -7503,15 +7629,21 @@ window.addEventListener("offline", refreshOfflinePill);
 refreshOfflinePill();
 
 /* arranque */
-/* arranque: contadores de la portada para la variante activa (Violines al abrir) */
-document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
-document.getElementById("stat-pages").textContent = (TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + 4 + (EXTRA_ON ? ((BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.ON_V || 0) + 76) : 0)) + " páginas";
-document.getElementById("stat-books").textContent = (EXTRA_ON ? VIOLIN_BOOK_CODES.length : 5) + " libros";
-renderBookChips();
-renderLetterChips();
-show("cover");
-initLocalDb();
-applyStageMode();
+/* v63 (informe pruebas v62): arranque a prueba de fallos. Leer los
+   libros guardados va PRIMERO y ningun paso de pintar puede
+   impedirlo: antes un error al pintar chips dejaba la app sin
+   leer IndexedDB y pedia cargar los libros otra vez en vivo. */
+function arranquePaso(fn){ try{ fn(); }catch(e){} }
+arranquePaso(function(){ initLocalDb(); });
+arranquePaso(function(){
+  document.getElementById("stat-songs").textContent = activeSongs().length + " canciones";
+  document.getElementById("stat-pages").textContent = (TOTAL_PAGES_ALL - (BOOK_PAGES.MISA_T || 0) + 4 + (EXTRA_ON ? ((BOOK_PAGES.PAP_V || 0) + (BOOK_PAGES.LN_V || 0) + (BOOK_PAGES.JSV || 0) + (BOOK_PAGES.TB_V || 0) + (BOOK_PAGES.ON_V || 0) + 76) : 0)) + " páginas";
+  document.getElementById("stat-books").textContent = (EXTRA_ON ? VIOLIN_BOOK_CODES.length : 5) + " libros";
+});
+arranquePaso(function(){ renderBookChips(); });
+arranquePaso(function(){ renderLetterChips(); });
+arranquePaso(function(){ show("cover"); });
+arranquePaso(function(){ applyStageMode(); });
 /* Sin restauración de la última vista: la app siempre arranca en la
    portada. Se borra cualquier última posición guardada por versiones
    anteriores para que no quede rastro de ella. */
